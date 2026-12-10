@@ -82,6 +82,15 @@ next to <code>en</code> and <code>fr</code> (decided), and the claim that the la
 a new number&#39;s first SMS is corrected: every conversation-starting SMS is
 only a trigger today, which the new first-message design addresses.</li>
 </ul>
+<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Clinic tests on Windows CI: the file-backed SQLite tests took 7.5 s and
+10.7 s on the Windows runner on 10 Dec 2026, over Vitest&#39;s 5 s default,
+while the in-memory test in the same file took 6 ms. The clinic examples
+now have the same 20 s test timeout as Ndiédieng. Also, <code>sqliteSessionStore</code>
+sets <code>busy_timeout</code> before switching to WAL, so a second process opening
+the same file waits briefly instead of failing at once on the mode switch.</li>
+</ul>
 <h2 id="010-alpha10---2026-11-24">[0.1.0-alpha.10] - 2026-11-24<a class="anchor" href="#010-alpha10---2026-11-24" aria-label="Link to this section">#</a></h2>
 <h3 id="changed-1">Changed<a class="anchor" href="#changed-1" aria-label="Link to this section">#</a></h3>
 <ul>
@@ -114,7 +123,7 @@ reviewed by a second speaker.</li>
 published, and their <code>0.1.0-alpha.0</code> looked like a release that lagged
 behind the packages.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="anchor" href="#fixed" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-1">Fixed<a class="anchor" href="#fixed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Ndiédieng&#39;s spoken answers no longer read their own instruction aloud
 (&quot;Lis ceci en français, d&#39;une voix chaleureuse…&quot;): the speech model now
@@ -280,7 +289,7 @@ pull request template; the workflows moved to <code>actions/checkout@v7</code>,
 <code>actions/setup-node@v7</code> and <code>pnpm/action-setup@v6</code>, with no cache restored
 in the job that publishes.</li>
 </ul>
-<h3 id="fixed-1">Fixed<a class="anchor" href="#fixed-1" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-2">Fixed<a class="anchor" href="#fixed-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><code>@kalangu/sim</code>: the published types needed Node&#39;s own type definitions
 (<code>NodeJS.ReadableStream</code>), so a TypeScript project without <code>@types/node</code>
@@ -309,7 +318,7 @@ instead: dial the code, or reply by SMS with <code>sms 1</code>. The header also
 to dial again after a screen marked <code>END</code>.</li>
 </ul>
 <h2 id="010-alpha7---2026-11-19">[0.1.0-alpha.7] - 2026-11-19<a class="anchor" href="#010-alpha7---2026-11-19" aria-label="Link to this section">#</a></h2>
-<h3 id="fixed-2">Fixed<a class="anchor" href="#fixed-2" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-3">Fixed<a class="anchor" href="#fixed-3" aria-label="Link to this section">#</a></h3>
 <p>From a review of everything since 0.1.0-alpha.4:</p>
 <ul>
 <li>A turn&#39;s own save could undo a payment outcome or a deferred answer saved
@@ -342,7 +351,7 @@ suggested setting under a false-offer limit. <code>--ascii</code> folds the text
 typed on a keypad. A guide on the website, and an English and French
 example to show the format.</li>
 </ul>
-<h3 id="fixed-3">Fixed<a class="anchor" href="#fixed-3" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-4">Fixed<a class="anchor" href="#fixed-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>A deferred answer could undo changes saved while it was pending. When a
 slow answer went out by SMS, the session was saved with the whole of the
@@ -373,7 +382,7 @@ several channels at once, writing a channel for another gateway). The
 header links to Agents and Providers, and Quick start opens a popup with
 one paste that builds and runs an agent from npm.</li>
 </ul>
-<h3 id="fixed-4">Fixed<a class="anchor" href="#fixed-4" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-5">Fixed<a class="anchor" href="#fixed-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Payments: a retried outcome delivery ran <code>onPaid</code> or <code>onFailed</code> again. When
 the outcome SMS failed to send, the handler had already run and saved, and
@@ -398,7 +407,7 @@ out of date or have a broken link (<code>pnpm site:check</code>). The landing pa
 links to them. The translation instructions moved from CONTRIBUTING.md to
 <code>docs/translating.md</code>.</li>
 </ul>
-<h3 id="fixed-5">Fixed<a class="anchor" href="#fixed-5" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-6">Fixed<a class="anchor" href="#fixed-6" aria-label="Link to this section">#</a></h3>
 <p>From CodeRabbit&#39;s review of everything since #20 (#32):</p>
 <ul>
 <li>A live turn&#39;s time limit is now shared. Language detection, the handler
@@ -427,7 +436,7 @@ installs the exact new version. The translation guide says how to use a
 translation and where to send one.</li>
 </ul>
 <h2 id="010-alpha3---2026-11-17">[0.1.0-alpha.3] - 2026-11-17<a class="anchor" href="#010-alpha3---2026-11-17" aria-label="Link to this section">#</a></h2>
-<h3 id="fixed-6">Fixed<a class="anchor" href="#fixed-6" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-7">Fixed<a class="anchor" href="#fixed-7" aria-label="Link to this section">#</a></h3>
 <p>From an independent review of everything merged in #21 and #26 to #30:</p>
 <ul>
 <li>A pending language suggestion could answer a later question: after a
@@ -477,7 +486,7 @@ first dot, so <code>wo.draft.json</code> is checked as <code>wo</code>.</li>
 USSD spelling, canonicalizing; Gemini offline only; its own repository
 later).</li>
 </ul>
-<h3 id="fixed-7">Fixed<a class="anchor" href="#fixed-7" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-8">Fixed<a class="anchor" href="#fixed-8" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>A typed answer that names an option without its accents was refused: on
 USSD the language menu shows &quot;Français&quot; as &quot;Francais&quot;, and typing that back
@@ -488,7 +497,7 @@ the yes and no words ignoring accents, case, spacing and apostrophe style
 folded match that fits more than one label is refused.</li>
 </ul>
 <h2 id="010-alpha1---2026-11-17">[0.1.0-alpha.1] - 2026-11-17<a class="anchor" href="#010-alpha1---2026-11-17" aria-label="Link to this section">#</a></h2>
-<h3 id="fixed-8">Fixed<a class="anchor" href="#fixed-8" aria-label="Link to this section">#</a></h3>
+<h3 id="fixed-9">Fixed<a class="anchor" href="#fixed-9" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>The installed <code>kalangu</code> command did nothing. npm installs a package&#39;s
 command as a symlink, and the check for &quot;started as a command&quot; compared

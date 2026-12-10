@@ -27,9 +27,10 @@ export async function sqliteSessionStore(path: string): Promise<SessionStore & {
     throw new Error(`sqliteSessionStore needs node:sqlite, built into Node 22.13 and later (this is Node ${process.versions.node})`);
   }
   const db = new sqlite.DatabaseSync(path);
-  // Readers do not block the writer, and a busy file waits briefly instead of failing at once.
-  if (path !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
+  // A busy file waits briefly instead of failing at once. Set this first, so the
+  // journal mode switch below waits too. In WAL, readers do not block the writer.
   db.exec("PRAGMA busy_timeout = 5000");
+  if (path !== ":memory:") db.exec("PRAGMA journal_mode = WAL");
   db.exec(SCHEMA);
 
   const select = db.prepare("SELECT version, record FROM kalangu_sessions WHERE phone = ?");

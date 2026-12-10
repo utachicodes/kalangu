@@ -47,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a new number's first SMS is corrected: every conversation-starting SMS is
   only a trigger today, which the new first-message design addresses.
 
+### Fixed
+
+- Clinic tests on Windows CI: the file-backed SQLite tests took 7.5 s and
+  10.7 s on the Windows runner on 10 Dec 2026, over Vitest's 5 s default,
+  while the in-memory test in the same file took 6 ms. The clinic examples
+  now have the same 20 s test timeout as Ndiédieng. Also, `sqliteSessionStore`
+  sets `busy_timeout` before switching to WAL, so a second process opening
+  the same file waits briefly instead of failing at once on the mode switch.
+
 ## [0.1.0-alpha.10] - 2026-11-24
 
 ### Changed
