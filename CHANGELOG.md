@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide first-message`: the sixth guide topic, on the first SMS.
+  It covers reading a conversation-starting SMS with `onMessage` instead
+  of always showing the start: what counts as a start, including a
+  waiting question that has lapsed after `resumeWindowMs`, the trimmed
+  text a handler gets, how its reply works like any handler's, a bare
+  number passed as text, and where it is never called (USSD, an answer
+  to a waiting question, or during a deferral). It also covers the
+  message being held through the language menu and through a
+  "Continue in…?" offer, and dropped when the language is chosen on
+  USSD or the position resets. The resume window and the built-in
+  error, deferred notice, invalid choice and suggestion strings are
+  taken from the code and pinned in the CLI tests (part of #119).
 - `kalangu guide language-menu`: the fifth guide topic, on the language
   menu. It covers the first-contact choice and remembering it per phone
   number, the startup checks, ordering by calling-code priors (every

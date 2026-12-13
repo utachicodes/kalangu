@@ -71,6 +71,9 @@ what happens next:
 
 ## The first SMS
 
+`npx kalangu guide first-message` prints this section's rules as offline
+guidance, with the resume window and built-in strings from the code.
+
 An SMS that starts a conversation (nothing is waiting for an answer) shows the
 agent's start, whatever it says. An agent that takes free-text reports can
 read it instead with `onMessage`:

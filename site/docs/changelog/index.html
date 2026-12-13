@@ -44,6 +44,18 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><code>kalangu guide first-message</code>: the sixth guide topic, on the first SMS.
+It covers reading a conversation-starting SMS with <code>onMessage</code> instead
+of always showing the start: what counts as a start, including a
+waiting question that has lapsed after <code>resumeWindowMs</code>, the trimmed
+text a handler gets, how its reply works like any handler&#39;s, a bare
+number passed as text, and where it is never called (USSD, an answer
+to a waiting question, or during a deferral). It also covers the
+message being held through the language menu and through a
+&quot;Continue in…?&quot; offer, and dropped when the language is chosen on
+USSD or the position resets. The resume window and the built-in
+error, deferred notice, invalid choice and suggestion strings are
+taken from the code and pinned in the CLI tests (part of #119).</li>
 <li><code>kalangu guide language-menu</code>: the fifth guide topic, on the language
 menu. It covers the first-contact choice and remembering it per phone
 number, the startup checks, ordering by calling-code priors (every

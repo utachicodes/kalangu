@@ -120,6 +120,7 @@ describe("kalangu guide", () => {
     expect(t.out()).toContain("budgets");
     expect(t.out()).toContain("session-stores");
     expect(t.out()).toContain("language-menu");
+    expect(t.out()).toContain("first-message");
     expect(t.out()).toContain("Usage: kalangu guide");
   });
 
@@ -252,6 +253,62 @@ describe("kalangu guide", () => {
     expect(out).toContain("not reviewed by a second speaker");
     expect(out).toContain("does not load that folder");
     expect(out).toContain("locale check");
+  });
+
+  it("prints the first-message guidance, with the resume window and built-in strings the code enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "first-message"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("# Kalangu guide: the first message (onMessage)");
+    expect(out).toContain("onMessage: async (text, ctx)");
+    expect(out).toContain("text.length < 15");
+    expect(out).toContain("not a core default");
+    // When a conversation starts, and the trimmed text it gets.
+    expect(out).toContain("nothing is waiting for an answer");
+    expect(out).toContain("resumeWindowMs");
+    expect(out).toContain(String(DEFAULT_RESUME_WINDOW_MS));
+    expect(out).toContain(`${DEFAULT_RESUME_WINDOW_MS / 60000} minutes`);
+    expect(out).toContain("gets the trimmed text");
+    expect(out).toContain("(text, ctx) => reply");
+    expect(out).toContain("`onMessage` must be a function: (text, ctx) => reply");
+    // Reply rules, as for any handler.
+    expect(out).toContain("a string or `say` ends the");
+    expect(out).toContain("a step is shown next, and nothing shows the start");
+    expect(out).toContain("A bare number is passed");
+    expect(out).toContain("does not choose option 2");
+    // Where it is never called, with the built-in strings the user sees.
+    expect(out).toContain("never called on USSD, a dial string included");
+    expect(out).toContain("answers a waiting question");
+    expect(out).toContain(en["common.invalidChoice"]);
+    expect(out).toContain(en["common.deferredNotice"]);
+    expect(out).toContain(en["common.error"]);
+    expect(out).toContain("session is left at the start");
+    expect(out).toContain("no deadline deferral here");
+    // Without onMessage the start is shown, whatever the SMS says.
+    expect(out).toContain("Without `onMessage`, an agent behaves as before");
+    expect(out).toContain("whatever a");
+    expect(out).toContain("conversation-starting SMS says, the start is shown");
+    expect(out).toContain("only as a language detection hint");
+    expect(out).toContain("guide language-menu");
+    // Languages first: held through the menu, or through a suggestion offer.
+    expect(out).toContain("gets the language menu");
+    expect(out).toContain("heldMessage");
+    expect(out).toContain("Only one message is held");
+    expect(out).toContain("answers the language menu");
+    expect(out).toContain("runs the held");
+    expect(out).toContain("message once, in the language chosen");
+    expect(out).toContain("chooses, the held message never runs");
+    expect(out).toContain("chosen on USSD");
+    expect(out).toContain("never runs on USSD");
+    expect(out).toContain(en["common.suggestLanguage"].replace("{language}", "Wolof"));
+    expect(out).toContain("runs after Yes in the suggested language, or after No in the");
+    expect(out).toContain("Detection never chooses silently");
+    expect(out).toContain("only one runs");
+    // The worked example, and its own threshold rather than a core one.
+    expect(out).toContain("examples/ndiedieng/src/agent.ts");
+    expect(out).toContain("under 15 characters");
+    expect(out).toContain("first-message.test.ts");
+    expect(out).toContain("docs/first-message-design.md");
   });
 
   it("prints the simulator guidance from the @kalangu/sim API", async () => {
