@@ -30,7 +30,7 @@ operators, real costs) is not done.
 | `pnpm install && pnpm demo` | The clinic agent on a simulated keypad phone; no account or API key |
 | [kalangu.utachi.website/ndiedieng](https://kalangu.utachi.website/ndiedieng/) | A full example running in your browser: a commune's village alerts by USSD, SMS and voice, a town-hall dashboard and a voice assistant ([below](#a-real-use-case-ndiédieng)) |
 | [docs/design.md](docs/design.md) | The v0.1 design: package layout, public API, turn types, sessions & deferral, the budgeter, Africa's Talking adapters, the simulator, the test plan |
-| [docs/payments-design.md](docs/payments-design.md) | The 0.2 payments design (pawaPay deposits): draft for review, no code yet |
+| [docs/payments-design.md](docs/payments-design.md) | The 0.2 payments design (pawaPay deposits): engine built against a fake provider; the pawaPay adapter waits for a sandbox account and its terms |
 | [docs/design.md §12](docs/design.md#12-open-questions) | Seven open questions — the most useful feedback right now |
 | [TODO.md](TODO.md) | Build order and the verify-first checklist |
 | [CHANGELOG.md](CHANGELOG.md) | What has landed so far |
