@@ -1,8 +1,10 @@
 # Kalangu: 0.2 payments design
 
-Status: **draft for review. No payment code exists, and none should be
-written until this document is reviewed** (CONTRIBUTING: money code should
-not be rushed).
+Status: **Reviewed. The engine is built against a fake provider; no real
+provider code exists yet.** The policy layer, payment store, provider
+port, pay step and fake provider are built and tested. The pawaPay
+adapter waits until its terms of service are read and a sandbox account
+exists (§12) (CONTRIBUTING: money code should not be rushed).
 Date: 2026-11-16. Scope: version 0.2 only: collecting money from the user
 (a mobile-money deposit) through pawaPay. Payouts and refunds are out of
 scope (§11).

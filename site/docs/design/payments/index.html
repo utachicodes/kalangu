@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalangu: 0.2 payments design · Kalangu</title>
-<meta name="description" content="Status: draft for review. No payment code exists, and none should be written until this document is reviewed (CONTRIBUTING: money code should not be rushed). Da">
+<meta name="description" content="Status: Reviewed. The engine is built against a fake provider; no real provider code exists yet. The policy layer, payment store, provider port, pay step and fa">
 <link rel="canonical" href="https://kalangu.utachi.website/docs/design/payments/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Kalangu">
 <meta property="og:title" content="Kalangu: 0.2 payments design">
-<meta property="og:description" content="Status: draft for review. No payment code exists, and none should be written until this document is reviewed (CONTRIBUTING: money code should not be rushed). Da">
+<meta property="og:description" content="Status: Reviewed. The engine is built against a fake provider; no real provider code exists yet. The policy layer, payment store, provider port, pay step and fa">
 <meta property="og:url" content="https://kalangu.utachi.website/docs/design/payments/">
 <meta property="og:image" content="https://kalangu.utachi.website/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -38,9 +38,11 @@
   <main id="content">
     <article class="doc">
 <h1 id="kalangu-02-payments-design">Kalangu: 0.2 payments design</h1>
-<p>Status: <strong>draft for review. No payment code exists, and none should be
-written until this document is reviewed</strong> (CONTRIBUTING: money code should
-not be rushed).
+<p>Status: <strong>Reviewed. The engine is built against a fake provider; no real
+provider code exists yet.</strong> The policy layer, payment store, provider
+port, pay step and fake provider are built and tested. The pawaPay
+adapter waits until its terms of service are read and a sandbox account
+exists (§12) (CONTRIBUTING: money code should not be rushed).
 Date: 2026-11-16. Scope: version 0.2 only: collecting money from the user
 (a mobile-money deposit) through pawaPay. Payouts and refunds are out of
 scope (§11).</p>

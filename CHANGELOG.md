@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Docs: the payments design and the README no longer say that no payment
+  code exists. The engine, policy layer, payment store, provider port and
+  fake provider are built and tested; the pawaPay adapter still waits for
+  its terms of service and a sandbox account.
 - The languages design's open questions: reviewed locales will go into core
   next to `en` and `fr` (decided), and the claim that the language menu drops
   a new number's first SMS is corrected: every conversation-starting SMS is
