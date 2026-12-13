@@ -237,6 +237,12 @@ createAgent({
 Payments have only been run against a fake provider. There is no real
 provider package yet, so do not use them with real money. In outline:
 
+`npx kalangu guide payments-sandbox` prints this section's rules as offline
+guidance, with the polling, give-up and refusal values from the code and the
+fake provider defaults from `@kalangu/sim`. It states plainly that no real
+provider adapter exists yet, and that the fake provider cannot deliver a
+callback.
+
 - A `pay` step shows "Pay 500 KES to CLINIC for Consultation?" only after a
   policy check and an operator lookup, ends the USSD session, and starts the
   payment in the background. The outcome and a receipt arrive by SMS.

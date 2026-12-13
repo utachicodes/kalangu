@@ -10,17 +10,26 @@ import {
   DEADLINE_WARN_MS,
   DEFAULT_DEADLINE_MS,
   DEFAULT_DETECTION_TIMEOUT_MS,
+  DEFAULT_GIVE_UP_AFTER_MS,
   DEFAULT_LANGUAGE_PRIORS,
+  DEFAULT_POLL_REPEAT_MS,
+  DEFAULT_POLL_SCHEDULE_MS,
   DEFAULT_RESUME_WINDOW_MS,
   DEFAULT_SMS_MAX_SEGMENTS,
   DEFAULT_USSD_BUDGET,
   fr,
+  isFinalPaymentStatus,
+  MAX_NOTIFY_ATTEMPTS,
+  memoryPaymentStore,
   memoryStore,
   orderLanguages,
   SessionConflictError,
   SMS_LIMITS,
   en,
+  type MessageKey,
+  type PaymentStatus,
 } from "../src/index.js";
+import { DEFAULT_REFUSAL_MESSAGES } from "../src/payments/policy.js";
 
 function stubIo(files: Record<string, Record<string, unknown>> = {}) {
   const out: string[] = [];
@@ -121,6 +130,7 @@ describe("kalangu guide", () => {
     expect(t.out()).toContain("session-stores");
     expect(t.out()).toContain("language-menu");
     expect(t.out()).toContain("first-message");
+    expect(t.out()).toContain("payments-sandbox");
     expect(t.out()).toContain("Usage: kalangu guide");
   });
 
@@ -311,6 +321,133 @@ describe("kalangu guide", () => {
     expect(out).toContain("docs/first-message-design.md");
   });
 
+  it("prints the payments-sandbox guidance, with the engine constants and the fake provider its source enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "payments-sandbox"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("# Kalangu guide: payments sandbox (fake provider only)");
+    // Honest framing: engine built against a fake, no real provider yet.
+    expect(out).toContain("no real provider adapter exists yet");
+    expect(out).toContain("There is no pawaPay");
+    expect(out).toContain("Do not use payments with real");
+    expect(out).toContain("terms of service");
+    expect(out).toContain("getting a sandbox");
+    expect(out).toContain("section 12");
+    // Policy: no policy no payments, decimal strings, limits before asking.
+    expect(out).toContain("No policy, no payments");
+    expect(out).toContain("maxPerPayment");
+    expect(out).toContain("/^\\d+(\\.\\d{1,2})?$/");
+    expect(out).toContain("500.00");
+    expect(out).toContain("never shown");
+    expect(out).toContain("rolling 24 hours");
+    expect(out).toContain("pending payments as");
+    expect(out).toContain("well as completed ones");
+    expect(out).toContain("maxPendingPerPhone");
+    expect(out).toContain("defaults to 1");
+    expect(out).toContain('"REFUSED"');
+    // Refusal reasons and their localized texts, from the policy and locales.
+    const reasons = [...Object.keys(DEFAULT_REFUSAL_MESSAGES), "unknown-operator"];
+    expect(out).toContain(reasons.join(", "));
+    for (const reason of reasons) {
+      expect(en[`payments.refusal.${reason}` as MessageKey], reason).toBeTruthy();
+      expect(fr[`payments.refusal.${reason}` as MessageKey], reason).toBeTruthy();
+    }
+    expect(out).toContain(en["payments.refusal.per-payment"]);
+    expect(out).toContain(en["payments.refusal.pending-limit"]);
+    expect(out).toContain(en["payments.refusal.currency"]);
+    // Payment statuses, exhaustive over PaymentStatus, final ones derived.
+    const finalByStatus: Record<PaymentStatus, boolean> = {
+      CREATED: false,
+      ACCEPTED: false,
+      PROCESSING: false,
+      IN_RECONCILIATION: false,
+      COMPLETED: true,
+      FAILED: true,
+      REJECTED: true,
+      UNKNOWN: false,
+      UNRESOLVED: true,
+    };
+    for (const [status, final] of Object.entries(finalByStatus)) {
+      expect(isFinalPaymentStatus(status as PaymentStatus)).toBe(final);
+      expect(out).toContain(status);
+    }
+    expect(out).toContain(Object.keys(finalByStatus).join(", "));
+    expect(out).toContain(
+      Object.entries(finalByStatus).filter(([, final]) => final).map(([status]) => status).join(", "),
+    );
+    // Built-in payments strings the user sees.
+    expect(out).toContain(en["payments.confirm"]);
+    expect(out).toContain(en["payments.confirmNoReason"]);
+    expect(out).toContain(en["payments.pinPrompt"]);
+    expect(out).toContain(en["payments.alreadyStarted"]);
+    expect(out).toContain(en["payments.receipt"]);
+    expect(out).toContain(en["payments.unresolved"]);
+    expect(out).toContain("first 8 characters");
+    const agentSource = await readFile(new URL("../src/agent.ts", import.meta.url), "utf8");
+    expect(agentSource).toContain("payment.id.slice(0, 8)");
+    // Callback path: settle re-checks status, never trusts a body, exactly once.
+    expect(out).toContain("agent.payments.settle(id)");
+    expect(out).toContain("phone.agent.payments.settle(id)");
+    expect(out).toContain("stay empty");
+    expect(out).toContain("never trusts a callback body");
+    expect(out).toContain("sends no second SMS");
+    expect(out).toContain("Settling an unknown id is a no-op");
+    // No callback delivery exists in the fake provider: pin that in its source.
+    expect(out).toContain("There is no callback to rehearse with");
+    expect(out).toContain("is not built yet");
+    const fakeSource = await readFile(
+      new URL("../../../packages/sim/src/payments/fakeProvider.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fakeSource).not.toContain("routes");
+    expect(fakeSource).toContain('options.provider ?? "FAKE_MOMO"');
+    expect(fakeSource).toContain('options.country ?? "XA"');
+    expect(fakeSource).toContain("options.settleAfterMs ?? 3000");
+    expect(fakeSource).toContain('id: "fake"');
+    expect(fakeSource).toContain('"provider-closed"');
+    expect(fakeSource).toContain("{ found: false }");
+    expect(fakeSource).toContain('status: alwaysFail ? "FAILED" : "COMPLETED"');
+    expect(out).toContain('"FAKE_MOMO"');
+    expect(out).toContain('"XA"');
+    expect(out).toContain('"fake"');
+    expect(out).toContain("settleAfterMs: 3000");
+    expect(out).toContain("alwaysFail: true");
+    expect(out).toContain("alwaysRefuse: true");
+    expect(out).toContain("createFakeProvider");
+    expect(out).toContain("createPhone");
+    expect(out).toContain("phone.hangUp()");
+    expect(out).toContain("phone.inbox");
+    // Hang-up and redial rehearsal, as verified in the flow and sim tests.
+    expect(out).toContain("Hanging up before Yes starts no payment");
+    expect(out).toContain("Redialling while a payment is pending");
+    expect(out).toContain("pending-limit");
+    expect(out).toContain("Redialling after the outcome");
+    // Polling, give-up and reconcile values from the controller constants.
+    expect(out).toContain(DEFAULT_POLL_SCHEDULE_MS.join(", "));
+    expect(out).toContain(String(DEFAULT_POLL_REPEAT_MS));
+    expect(out).toContain(String(DEFAULT_GIVE_UP_AFTER_MS));
+    expect(out).toContain(`${DEFAULT_GIVE_UP_AFTER_MS / 3600000} hours`);
+    expect(out).toContain(String(MAX_NOTIFY_ATTEMPTS));
+    expect(out).toContain("agent.payments.reconcile()");
+    expect(out).toContain("every 5 minutes");
+    expect(out).toContain("default 30 seconds");
+    expect(out).toContain("default 10 minutes");
+    const controllerSource = await readFile(new URL("../src/payments/controller.ts", import.meta.url), "utf8");
+    expect(controllerSource).toContain("?? 30_000");
+    expect(controllerSource).toContain("?? 600_000");
+    // Stores: atomic session store required, payment store contract checked.
+    expect(out).toContain("checkPaymentStore(() => myPaymentStore())");
+    expect(out).toContain("memoryPaymentStore()");
+    expect(memoryPaymentStore().size).toBe(0);
+    expect(out).toContain(`atomic: ${memoryStore().atomic}`);
+    expect(out).toContain("double-tapped Yes");
+    // Sources named in the guide.
+    expect(out).toContain("payments-flow.test.ts");
+    expect(out).toContain("fakeProvider.test.ts");
+    expect(out).toContain("sim.test.ts");
+    expect(out).toContain("packages/sim/src/payments/fakeProvider.ts");
+  });
+
   it("prints the simulator guidance from the @kalangu/sim API", async () => {
     const t = stubIo();
     expect(await main(["guide", "simulator"], t.io)).toBe(0);
@@ -330,6 +467,7 @@ describe("kalangu guide", () => {
     expect(unknown.err()).toContain("Unknown guide topic: payments");
     expect(unknown.err()).toContain("Usage: kalangu guide");
     expect(unknown.err()).toContain("deferral");
+    expect(unknown.err()).toContain("payments-sandbox");
     expect(unknown.out()).toBe("");
 
     const extra = stubIo();

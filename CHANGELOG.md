@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide payments-sandbox`: the seventh guide topic, and the last
+  in the #119 breakdown. It covers rehearsing a `pay` step with the fake
+  provider in `@kalangu/sim`, and says plainly what that is: the payments
+  engine, policy layer, payment store, provider port and fake provider are
+  built and tested, and no real provider adapter exists yet, so payments
+  must not be used with real money. The pawaPay adapter waits for its
+  terms of service to be read and a sandbox account to exist (payments
+  design, section 12). The topic covers the mandatory policy (decimal
+  string amounts, per-payment and rolling 24-hour limits counting pending
+  payments, one payment in flight per phone by default, refusals before
+  any confirm screen), the flow (confirm, Yes ends the USSD session before
+  initiating, outcome and receipt by SMS), the payment statuses and final
+  ones, the fake provider defaults and its `alwaysFail` and `alwaysRefuse`
+  switches, what `agent.payments.settle(id)` does and does not rehearse
+  (there is no callback delivery in the fake provider or the simulated
+  phone), hanging up and redialling around a pending payment, and polling,
+  the give-up window and `reconcile()`. Polling, give-up, notify-attempt
+  and refusal values are taken from the code and pinned in the CLI tests,
+  as are the fake provider defaults, read from its source (Refs #119).
 - `kalangu guide first-message`: the sixth guide topic, on the first SMS.
   It covers reading a conversation-starting SMS with `onMessage` instead
   of always showing the start: what counts as a start, including a

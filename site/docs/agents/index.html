@@ -305,6 +305,11 @@ ships no detector.</li>
 <h2 id="payments-experimental">Payments (experimental)<a class="anchor" href="#payments-experimental" aria-label="Link to this section">#</a></h2>
 <p>Payments have only been run against a fake provider. There is no real
 provider package yet, so do not use them with real money. In outline:</p>
+<p><code>npx kalangu guide payments-sandbox</code> prints this section&#39;s rules as offline
+guidance, with the polling, give-up and refusal values from the code and the
+fake provider defaults from <code>@kalangu/sim</code>. It states plainly that no real
+provider adapter exists yet, and that the fake provider cannot deliver a
+callback.</p>
 <ul>
 <li>A <code>pay</code> step shows &quot;Pay 500 KES to CLINIC for Consultation?&quot; only after a
 policy check and an operator lookup, ends the USSD session, and starts the

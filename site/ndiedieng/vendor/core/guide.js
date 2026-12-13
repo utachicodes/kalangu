@@ -15,6 +15,13 @@
  * The first message text follows docs/agents.md ("The first SMS") and
  * docs/first-message-design.md, and quotes the resume window and the
  * built-in error, deferred notice, invalid choice and suggestion strings.
+ * The payments sandbox text follows the status in docs/payments-design.md
+ * and docs/agents.md ("Payments (experimental)"), and quotes the polling
+ * constants in payments/controller.ts, the refusal reasons in
+ * payments/policy.ts, the payment statuses in payments/store.ts and the
+ * built-in payments strings. The fake provider lives in @kalangu/sim,
+ * which core cannot import, so its defaults are stated in the text and
+ * pinned against its source in the CLI tests.
  */
 import { DEFAULT_DEADLINE_MS, DEFAULT_RESUME_WINDOW_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
 import { DEFAULT_SMS_MAX_SEGMENTS, SMS_LIMITS } from "./budget/sms.js";
@@ -22,6 +29,9 @@ import { DEFAULT_USSD_BUDGET } from "./budget/ussd.js";
 import { DEFAULT_DETECTION_TIMEOUT_MS, DEFAULT_LANGUAGE_PRIORS } from "./languages.js";
 import { BUILTIN_MESSAGES, en, fr } from "./locales.js";
 import { memoryStore, SessionConflictError } from "./session.js";
+import { DEFAULT_GIVE_UP_AFTER_MS, DEFAULT_POLL_REPEAT_MS, DEFAULT_POLL_SCHEDULE_MS, MAX_NOTIFY_ATTEMPTS, } from "./payments/controller.js";
+import { DEFAULT_REFUSAL_MESSAGES } from "./payments/policy.js";
+import { isFinalPaymentStatus } from "./payments/store.js";
 export const GUIDE_TOPICS = [
     "deferral",
     "simulator",
@@ -29,6 +39,7 @@ export const GUIDE_TOPICS = [
     "session-stores",
     "language-menu",
     "first-message",
+    "payments-sandbox",
 ];
 const DESCRIPTIONS = {
     deferral: "Slow USSD answers: deadlineMs, the deferred notice, and SMS delivery.",
@@ -37,6 +48,7 @@ const DESCRIPTIONS = {
     "session-stores": "Session stores: keying by phone, the resume window, versioned saves.",
     "language-menu": "The language menu: first-contact choice, ordering, messages, drafts.",
     "first-message": "The first SMS: reading it with onMessage, or showing the start.",
+    "payments-sandbox": "Payments rehearsal with the fake provider only: no real provider exists yet.",
 };
 export const GUIDE_USAGE = `Usage: kalangu guide [topic]
 
@@ -64,6 +76,8 @@ export function guideText(topic) {
         return languageMenuGuide();
     if (topic === "first-message")
         return firstMessageGuide();
+    if (topic === "payments-sandbox")
+        return paymentsSandboxGuide();
     return undefined;
 }
 function deferralGuide() {
@@ -408,6 +422,208 @@ text, the reply rules, the cases where it is not called, the resume
 window lapse, the held message through the language menu and the
 suggestion offer, and the error reply; docs/first-message-design.md
 records the decision and the settled questions of section 8.`;
+}
+function paymentsSandboxGuide() {
+    const allStatuses = [
+        "CREATED",
+        "ACCEPTED",
+        "PROCESSING",
+        "IN_RECONCILIATION",
+        "COMPLETED",
+        "FAILED",
+        "REJECTED",
+        "UNKNOWN",
+        "UNRESOLVED",
+    ];
+    const finalStatuses = allStatuses.filter(isFinalPaymentStatus).join(", ");
+    const refusalReasons = [...Object.keys(DEFAULT_REFUSAL_MESSAGES), "unknown-operator"].join(", ");
+    return `# Kalangu guide: payments sandbox (fake provider only)
+
+When to use it: rehearsing a \`pay\` step end to end with no real money, no
+network and no provider account. Payments are experimental
+(docs/agents.md, "Payments (experimental)"; docs/payments-design.md).
+
+Status, plainly: the payments engine is built and tested against a fake
+provider, and no real provider adapter exists yet. There is no pawaPay
+adapter, and no real provider code to run. Do not use payments with real
+money. The pawaPay adapter waits for two owner actions, recorded in
+docs/payments-design.md (status, and the verify-first list in section 12)
+and in TODO.md: reading pawaPay's terms of service, and getting a sandbox
+account and working through that list. Until then, the fake provider in
+\`@kalangu/sim\` is the only provider to rehearse with.
+
+Built and tested: the policy layer, the payment store, the provider port,
+the \`pay\` step and the payment controller in
+\`packages/core/src/payments/\`, and the fake provider in
+\`packages/sim/src/payments/fakeProvider.ts\`.
+
+\`\`\`js
+import { createAgent, memoryPaymentStore, menu, pay, say, smsChannel, ussdChannel } from "@kalangu/core";
+import { createFakeProvider, createPhone } from "@kalangu/sim";
+
+const agent = createAgent({
+  start: menu("Clinic", {
+    "Pay consultation": pay(
+      { amount: "500", currency: "KES", reason: "Consultation" },
+      {
+        onPaid: say("Paid. See you on Monday."),
+        onFailed: (payment) => \`Payment not completed: \${payment.failureMessage}\`,
+        onDeclined: say("No problem."),
+      },
+    ),
+  }),
+  channels: [ussdChannel(), smsChannel({ send: async () => {} })],
+  payments: {
+    provider: createFakeProvider(),              // defaults below
+    store: memoryPaymentStore(),                 // tests and simulator only
+    payeeName: "CLINIC",
+    // Example limits (docs/payments-design.md section 5), not defaults:
+    policy: { currencies: ["KES"], maxPerPayment: { KES: "5000" }, maxPerDayPerPhone: { KES: "10000" } },
+    pollScheduleMs: [1000], pollRepeatMs: 1000,  // short polls, rehearsal only
+  },
+});
+
+const phone = createPhone(agent, { code: "*384*1#" });
+await phone.dial("*384*1#");
+await phone.press("1");   // the confirm screen
+await phone.press("1");   // Yes: the session ends, the payment starts
+phone.hangUp();           // no live session left; the payment continues
+// After the fake provider settles and a poll runs, phone.inbox holds the
+// onPaid text and then the receipt, by SMS.
+\`\`\`
+
+Policy, before anything is asked of the user:
+
+- No policy, no payments: startup refuses \`payments\` without a \`policy\`,
+  an empty \`currencies\` list, or an accepted currency with no
+  \`maxPerPayment\` limit for it. Unbounded payments cannot be configured.
+- An amount is a positive decimal string (\`/^\\d+(\\.\\d{1,2})?$/\`, such as
+  \`"500"\` or \`"2500.50"\`), never a float. It is recorded with two decimal
+  places, so \`"500"\` is stored as \`500.00\` and the receipt shows the same.
+- The amount and reason come from your \`pay\` spec, and the payee name from
+  \`payments.payeeName\`. Do not derive either from model output.
+- Limits are checked before the confirm screen, and again when the user
+  says Yes, under a lock for that phone number. A refusal never shows the
+  confirm screen: \`onFailed\` runs at once with status \`"REFUSED"\` and no
+  payment \`id\`.
+- The per-day limit is a rolling 24 hours and counts pending payments as
+  well as completed ones. \`maxPendingPerPhone\` defaults to 1: one payment
+  in flight per phone number unless you raise it.
+- Refusal reasons are ${refusalReasons}. The user gets the localized text
+  for the reason, for example "${en["payments.refusal.per-payment"]}",
+  "${en["payments.refusal.pending-limit"]}" or
+  "${en["payments.refusal.currency"]}" A provider's own English message is
+  for logs only and is never shown.
+
+Flow, and what the user sees:
+
+- The confirm screen is "${en["payments.confirm"]}" (with no reason,
+  "${en["payments.confirmNoReason"]}"), with the usual Yes and No.
+  Saying No runs \`onDeclined\` and starts nothing.
+- On Yes, the stored offer is consumed first, so a second Yes read from the
+  same session starts nothing and is told
+  "${en["payments.alreadyStarted"]}" The payment is then recorded as
+  \`CREATED\` with one id, the USSD session ends with
+  "${en["payments.pinPrompt"]}", and only then is the provider called, in
+  the background. Kalangu never asks for, receives or stores a PIN: the
+  prompt is the operator's, on the user's own phone.
+- Record statuses are ${allStatuses.join(", ")}. The final ones are
+  ${finalStatuses}: after those, nothing more is expected from the provider.
+- \`onPaid\` or \`onFailed\` runs when a final status arrives, and its output
+  goes out by SMS, so the agent needs an SMS channel that can send. The
+  outcome carries status \`"COMPLETED"\`, \`"FAILED"\`, \`"REJECTED"\` or
+  \`"UNRESOLVED"\` (plus \`"REFUSED"\` above), and a localized
+  \`failureMessage\` unless it completed. A raw provider \`failureCode\` stays
+  on the stored record for the developer and is never shown to the user.
+- After a completed payment, a receipt is sent as a second SMS:
+  "${en["payments.receipt"]}", where the reference is the first 8 characters
+  of the payment id. A receipt that cannot be sent is logged and never
+  changes the payment.
+
+The fake provider (\`createFakeProvider\` in \`@kalangu/sim\`):
+
+- Defaults: id \`"fake"\`, provider \`"FAKE_MOMO"\`, country \`"XA"\`, and
+  \`settleAfterMs: 3000\`. \`resolve\` strips a leading \`+\` from the phone
+  number and otherwise ignores the phone, amount and currency. There are
+  no provider bounds, decimals or active-configuration checks to rehearse:
+  the fake never returns them.
+- \`initiate\` always returns \`{ status: "ACCEPTED" }\`.
+  \`status\` returns \`{ found: false }\` for a payment that was never
+  initiated, \`PROCESSING\` until \`settleAfterMs\` has passed, then
+  \`COMPLETED\`, or \`FAILED\` when \`alwaysFail: true\` is set.
+  \`alwaysRefuse: true\` makes \`resolve\` refuse with kind
+  \`"provider-closed"\` instead of a provider choice.
+- There is no callback to rehearse with: the fake provider has no callback
+  route and no way to deliver a callback, and neither does the simulated
+  phone. Delivering a provider callback in the middle of a simulated
+  conversation is not built yet.
+- What does exist is the settle path a callback route would call:
+  \`agent.payments.settle(id)\` re-checks the status with the provider and
+  never trusts a callback body. While the fake still reports \`PROCESSING\`,
+  settle sends no SMS and changes no outcome. Once it reports a final
+  status, settle (or polling) delivers the outcome exactly once: settling
+  again sends no second SMS. Settling an unknown id is a no-op. In the
+  simulator, settle through \`phone.agent.payments.settle(id)\`:
+  \`createPhone\` builds its own agent with the simulated channels, and
+  outcome delivery uses that agent's SMS sender. Settling through the
+  original \`agent\` in the snippet above would send the outcome to its
+  no-op \`send\` stub and claim the notification, so \`phone.inbox\` would
+  stay empty.
+
+Hang-up and redial rehearsal:
+
+- Hanging up before Yes starts no payment: the payment is recorded only
+  when the user says Yes.
+- After Yes the USSD session has already ended, so \`phone.hangUp()\` drops
+  nothing and the payment continues in the background; the outcome still
+  arrives in \`phone.inbox\` by SMS.
+- Redialling while a payment is pending shows the start again. Choosing
+  the pay step again is refused as \`pending-limit\` (above), and still
+  only one payment is recorded for that phone number.
+- Redialling after the outcome shows the start again, and the pay step can
+  be offered again, because a completed payment is no longer pending.
+
+Polling, give-up and reconcile:
+
+- After initiating, the engine polls at ${DEFAULT_POLL_SCHEDULE_MS.join(", ")} ms,
+  then every ${DEFAULT_POLL_REPEAT_MS} ms, until a final status or the give-up
+  window of ${DEFAULT_GIVE_UP_AFTER_MS / 3600000} hours
+  (${DEFAULT_GIVE_UP_AFTER_MS} ms), when the payment becomes \`UNRESOLVED\` and the
+  user is told "${en["payments.unresolved"]}" with the payee filled in. It is
+  never guessed as paid or failed.
+- Call \`agent.payments.reconcile()\` from a cron job or scheduler, about
+  every 5 minutes, so payments finish after a restart. It skips payments
+  younger than \`minAgeMs\` (default 30 seconds), re-initiates a payment that
+  was recorded but never initiated while it is younger than
+  \`reinitiateWithinMs\` (default 10 minutes), and redelivers outcomes whose
+  SMS failed, up to ${MAX_NOTIFY_ATTEMPTS} failed deliveries
+  (\`MAX_NOTIFY_ATTEMPTS\`). It returns a report with \`checked\`, \`completed\`,
+  \`failed\`, \`unresolved\`, \`stillPending\`, \`redelivered\` and \`errors\`.
+- A payment store you write must make \`transition\`, \`claimNotification\`
+  and \`withPhoneLock\` atomic across processes. Test it with
+  \`checkPaymentStore(() => myPaymentStore())\`, which returns the problems
+  found. \`memoryPaymentStore()\` is for tests and the simulator only: it is
+  lost on restart. A payments agent also needs a session store that says
+  \`atomic: true\` (the default in-memory one reports
+  \`atomic: ${memoryStore().atomic}\`), or \`createAgent\` refuses to start,
+  because a double-tapped Yes could otherwise start two payments.
+
+What the sandbox cannot verify yet (docs/payments-design.md section 12):
+whether a PIN prompt arrives reliably after our USSD session ends, on each
+operator; pawaPay's terms of service, fees, settlement and live countries
+and operators; the exact check-status path and response shape and the full
+failure-code list; signed callbacks end to end; real callback reliability
+per operator; and what happens when the user ignores or cancels the PIN
+prompt. None of that is rehearsed by the fake provider.
+
+Source: packages/core/test/payments-flow.test.ts covers the confirm, the
+session ending before initiating, polling to completion, a callback that
+settles through check-status rather than its body, a late duplicate settle
+sending no second SMS, refusals before any confirm screen, one payment in
+flight per phone and the give-up window, at handler level;
+packages/sim/test/fakeProvider.test.ts covers the fake provider defaults
+above; packages/sim/test/sim.test.ts covers \`hangUp()\` and dialling again
+on the simulated phone.`;
 }
 function simulatorGuide() {
     return `# Kalangu guide: testing with the simulator
