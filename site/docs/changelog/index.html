@@ -44,6 +44,13 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><code>kalangu guide session-stores</code>: the fourth guide topic, on session
+stores. It covers keying by phone number, the <code>resumeWindowMs</code> default,
+the in-memory default store, versioned saves with <code>ifVersion</code> and
+<code>SessionConflictError</code>, the <code>atomic: true</code> requirement for payments,
+and testing a store with <code>checkSessionStore</code>. The resume window and
+default-store behaviour are taken from the code and pinned in the CLI
+tests (part of #119).</li>
 <li><code>kalangu guide budgets</code>: the third guide topic, on screen and segment
 budgets. It covers USSD pagination with the More line, reserved option
 codes, safe characters, the SMS segment limits for GSM-7 and UCS-2, and

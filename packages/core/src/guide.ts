@@ -4,19 +4,21 @@
  * runtime-agnostic.
  *
  * Load-bearing facts are taken from the code that enforces them: the
- * deadline constants in agent.ts, the budget constants in budget/ussd.ts
- * and budget/sms.ts, and the built-in locale strings. The CLI tests pin
- * those values, so a change to a constant or a string fails a test until
- * this text is updated with it. The simulator text follows
- * docs/agents.md ("Testing") and packages/sim/src/phone.ts.
+ * deadline and resume-window constants in agent.ts, the budget constants
+ * in budget/ussd.ts and budget/sms.ts, the session store in session.ts
+ * and its contract in storeChecks.ts, and the built-in locale strings.
+ * The CLI tests pin those values, so a change to a constant or a string
+ * fails a test until this text is updated with it. The simulator text
+ * follows docs/agents.md ("Testing") and packages/sim/src/phone.ts.
  */
 
-import { DEFAULT_DEADLINE_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
+import { DEFAULT_DEADLINE_MS, DEFAULT_RESUME_WINDOW_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
 import { DEFAULT_SMS_MAX_SEGMENTS, SMS_LIMITS } from "./budget/sms.js";
 import { DEFAULT_USSD_BUDGET } from "./budget/ussd.js";
 import { en } from "./locales.js";
+import { memoryStore, SessionConflictError } from "./session.js";
 
-export const GUIDE_TOPICS = ["deferral", "simulator", "budgets"] as const;
+export const GUIDE_TOPICS = ["deferral", "simulator", "budgets", "session-stores"] as const;
 
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
 
@@ -24,6 +26,7 @@ const DESCRIPTIONS: Record<GuideTopic, string> = {
   deferral: "Slow USSD answers: deadlineMs, the deferred notice, and SMS delivery.",
   simulator: "Test an agent on a simulated phone (@kalangu/sim), with no gateway.",
   budgets: "Screen and segment budgets: USSD pagination, safe characters, SMS segments.",
+  "session-stores": "Session stores: keying by phone, the resume window, versioned saves.",
 };
 
 export const GUIDE_USAGE = `Usage: kalangu guide [topic]
@@ -33,7 +36,7 @@ that topic as plain text, suitable for pasting into an agent's context.
 No network access is used.
 
 Topics:
-${GUIDE_TOPICS.map((topic) => `  ${topic.padEnd(12)}${DESCRIPTIONS[topic]}`).join("\n")}
+${GUIDE_TOPICS.map((topic) => `  ${topic.padEnd(Math.max(...GUIDE_TOPICS.map((t) => t.length)) + 1)}${DESCRIPTIONS[topic]}`).join("\n")}
 
 Exit status: 0 on success, 2 for an unknown topic or a usage error.`;
 
@@ -45,6 +48,7 @@ export function guideText(topic: string): string | undefined {
   if (topic === "deferral") return deferralGuide();
   if (topic === "simulator") return simulatorGuide();
   if (topic === "budgets") return budgetsGuide();
+  if (topic === "session-stores") return sessionStoresGuide();
   return undefined;
 }
 
@@ -149,6 +153,82 @@ smsChannel({ budget: { maxSegments: ${DEFAULT_SMS_MAX_SEGMENTS} } });
 Source: packages/core/test/budget-ussd.test.ts and
 packages/core/test/budget-sms.test.ts cover pagination, reserved codes,
 safe characters, segment counts and the segment cap.`;
+}
+
+function sessionStoresGuide(): string {
+  return `# Kalangu guide: session stores
+
+When to use it: in production, or whenever a restart or a second process
+must not lose a conversation. Sessions remember where each phone number
+is between turns, over USSD and SMS.
+
+Rules (docs/agents.md, "Sessions"; docs/design.md section 4.5):
+
+- Sessions are keyed by phone number, not by the gateway's session id.
+  The gateway id is stored (\`gatewaySessionId\`) for correlation only,
+  so a dropped USSD call resumes on redial within \`resumeWindowMs\`
+  (default ${DEFAULT_RESUME_WINDOW_MS} ms, ${DEFAULT_RESUME_WINDOW_MS / 60000} minutes).
+  After that window the user starts at the top, with their data and
+  language kept.
+- With no \`sessionStore\`, \`createAgent\` uses \`memoryStore()\`: in
+  memory, lost on restart, and records are copied in and out so callers
+  cannot mutate stored state by accident. It reports
+  \`atomic: ${memoryStore().atomic}\`. Pass a durable store in
+  production:
+
+  \`\`\`js
+  createAgent({ sessionStore: myStore(), /* ... */ });
+  \`\`\`
+
+- \`ctx.session\` is the record's \`data\`: the agent's own state for
+  that phone number. It must stay JSON-safe.
+- A store implements \`load\`, \`save\` and \`clear\`:
+
+  \`\`\`ts
+  interface SessionStore {
+    load(phone: string): Promise<SessionRecord | null>;
+    save(record: SessionRecord, options?: { ifVersion?: number }): Promise<void>;
+    clear(phone: string): Promise<void>;
+    readonly atomic?: boolean;
+  }
+  \`\`\`
+
+- \`save\` bumps \`record.version\`, starting at 1. With \`ifVersion\` it
+  is a compare-and-set: save only if the stored version is still that
+  one (a missing record counts as 0, so \`ifVersion: 0\` means the record
+  must not exist yet), otherwise throw \`${SessionConflictError.name}\`
+  and change nothing. Without \`ifVersion\`, the last write wins.
+- \`atomic: true\` promises that compare-and-set holds across every
+  process sharing the store: one conditional
+  \`UPDATE ... WHERE version = ?\`, or Redis \`WATCH\`/\`MULTI\`. Agents
+  that take payments require it: \`createAgent\` refuses a payments
+  agent whose store is not atomic, because a double-tapped Yes could
+  otherwise start two payments.
+- Test a store you write against the contract. \`makeStore\` must return
+  a fresh, empty store each time:
+
+  \`\`\`js
+  import { checkSessionStore } from "@kalangu/core";
+
+  const problems = await checkSessionStore(() => myStore());
+  // [] when the store keeps the contract; otherwise { check, problem } per failure
+  \`\`\`
+
+  It checks loading, saving and clearing, that each save bumps the
+  version, that a stale \`ifVersion\` throws \`${SessionConflictError.name}\`
+  and changes nothing, that data comes back intact, and, for a store
+  that says it is atomic, that exactly one of several simultaneous
+  saves wins.
+- For a working example, the clinic example's
+  \`examples/clinic/src/sqliteStore.ts\` is a durable, atomic store on
+  Node's built-in SQLite (Node 22.13 or later). Each versioned save is
+  a single \`UPDATE ... WHERE version = ?\`, the pattern to copy for any
+  SQL database.
+
+Source: packages/core/test/session-store.test.ts covers the in-memory
+store's versioning and conflicts, packages/core/src/storeChecks.ts is
+the contract itself, and examples/clinic/test/sqliteStore.test.ts
+covers the durable store across two connections and a restart.`;
 }
 
 function simulatorGuide(): string {

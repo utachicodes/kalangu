@@ -225,6 +225,8 @@ sent:</p>
 });
 </code></pre>
 <h2 id="sessions">Sessions<a class="anchor" href="#sessions" aria-label="Link to this section">#</a></h2>
+<p><code>npx kalangu guide session-stores</code> prints this section&#39;s rules as offline
+guidance, with the resume window and store behaviour from the code.</p>
 <p>Sessions are keyed by phone number, not by the gateway&#39;s session id, so a
 dropped USSD call resumes where it was if the user dials again within
 <code>resumeWindowMs</code> (default 5 minutes); after that they start at the top, with
