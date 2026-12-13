@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide session-stores`: the fourth guide topic, on session
+  stores. It covers keying by phone number, the `resumeWindowMs` default,
+  the in-memory default store, versioned saves with `ifVersion` and
+  `SessionConflictError`, the `atomic: true` requirement for payments,
+  and testing a store with `checkSessionStore`. The resume window and
+  default-store behaviour are taken from the code and pinned in the CLI
+  tests (part of #119).
 - `kalangu guide budgets`: the third guide topic, on screen and segment
   budgets. It covers USSD pagination with the More line, reserved option
   codes, safe characters, the SMS segment limits for GSM-7 and UCS-2, and

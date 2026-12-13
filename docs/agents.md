@@ -139,6 +139,9 @@ createAgent({
 
 ## Sessions
 
+`npx kalangu guide session-stores` prints this section's rules as offline
+guidance, with the resume window and store behaviour from the code.
+
 Sessions are keyed by phone number, not by the gateway's session id, so a
 dropped USSD call resumes where it was if the user dials again within
 `resumeWindowMs` (default 5 minutes); after that they start at the top, with

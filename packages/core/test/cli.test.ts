@@ -8,8 +8,11 @@ import {
   DEADLINE_MAX_MS,
   DEADLINE_WARN_MS,
   DEFAULT_DEADLINE_MS,
+  DEFAULT_RESUME_WINDOW_MS,
   DEFAULT_SMS_MAX_SEGMENTS,
   DEFAULT_USSD_BUDGET,
+  memoryStore,
+  SessionConflictError,
   SMS_LIMITS,
   en,
 } from "../src/index.js";
@@ -110,6 +113,7 @@ describe("kalangu guide", () => {
     expect(t.out()).toContain("deferral");
     expect(t.out()).toContain("simulator");
     expect(t.out()).toContain("budgets");
+    expect(t.out()).toContain("session-stores");
     expect(t.out()).toContain("Usage: kalangu guide");
   });
 
@@ -149,6 +153,40 @@ describe("kalangu guide", () => {
     expect(out).toContain("BudgetError");
     expect(out).toContain("Nothing is cut to fit");
     expect(out).toContain("never a silently cut message");
+  });
+
+  it("prints the session-stores guidance, with the resume window and store behaviour the code enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "session-stores"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("keyed by phone number");
+    expect(out).toContain("gatewaySessionId");
+    expect(out).toContain("resumeWindowMs");
+    expect(out).toContain(String(DEFAULT_RESUME_WINDOW_MS));
+    expect(out).toContain(`${DEFAULT_RESUME_WINDOW_MS / 60000} minutes`);
+    expect(out).toContain("starts at the top");
+    expect(out).toContain("language kept");
+    expect(out).toContain("sessionStore");
+    expect(out).toContain("memoryStore()");
+    expect(out).toContain(`atomic: ${memoryStore().atomic}`);
+    expect(out).toContain("lost on restart");
+    expect(out).toContain("JSON-safe");
+    expect(out).toContain("load(phone");
+    expect(out).toContain("save(record");
+    expect(out).toContain("clear(phone");
+    expect(out).toContain("starting at 1");
+    expect(out).toContain("ifVersion");
+    expect(out).toContain("ifVersion: 0");
+    expect(out).toContain(new SessionConflictError("x").name);
+    expect(out).toContain("last write wins");
+    expect(out).toContain("atomic: true");
+    expect(out).toContain("double-tapped Yes");
+    expect(out).toContain("checkSessionStore");
+    expect(out).toContain("a fresh, empty store each time");
+    expect(out).toContain("exactly one of several simultaneous");
+    expect(out).toContain("sqliteStore");
+    expect(out).toContain("WHERE version = ?");
+    expect(out).toContain("22.13");
   });
 
   it("prints the simulator guidance from the @kalangu/sim API", async () => {
