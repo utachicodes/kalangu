@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide language-menu`: the fifth guide topic, on the language
+  menu. It covers the first-contact choice and remembering it per phone
+  number, the startup checks, ordering by calling-code priors (every
+  language still listed), the default menu heading, answering by number
+  or name, the built-in `en` and `fr` messages with fallback for partial
+  translations, detection as a hint, and the Wolof, Hausa and Swahili
+  drafts in `locales/`, which stay unreviewed drafts that Kalangu does
+  not load. Priors, built-in locale codes and strings, and the detection
+  timeout are taken from the code and pinned in the CLI tests (part of
+  #119).
 - `kalangu guide session-stores`: the fourth guide topic, on session
   stores. It covers keying by phone number, the `resumeWindowMs` default,
   the in-memory default store, versioned saves with `ifVersion` and

@@ -187,6 +187,10 @@ lines, that passes the check. Each versioned save is a single
 
 ## Languages
 
+`npx kalangu guide language-menu` prints this section's rules as offline
+guidance, with the priors, built-in locales and detection timeout from
+the code.
+
 ```js
 createAgent({
   languages: {
