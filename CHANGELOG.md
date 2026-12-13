@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CI: auto-tag the package version on `main` after full checks and run the
+  release checks before npm publish (tag push or manual dispatch).
 - Simulated provider callbacks for payments rehearsal (issue #118): the
   fake provider records a callback outcome ahead of its time-based settle,
   and `SimPhone.deliverCallback(id, status)` settles through the phone's

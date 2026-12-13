@@ -1,0 +1,71 @@
+name: Auto tag release
+
+# When the package version on main is not tagged yet, run full checks, create
+# the matching v* tag, and push it. The tag push triggers Release (release.yml),
+# which runs checks again and publishes.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect version
+        id: version
+        run: |
+          version="$(node -p "require('./packages/core/package.json').version")"
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse "$tag" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $tag already exists; nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Tag $tag is missing; will check and tag."
+          fi
+      - uses: pnpm/action-setup@v6
+        if: steps.version.outputs.exists == 'false'
+        with:
+          standalone: true
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.exists == 'false'
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+        if: steps.version.outputs.exists == 'false'
+      - name: Checks before tagging
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+          node --test "scripts/**/*.test.mjs"
+          pnpm site:check
+          pnpm --filter @kalangu/example-ndiedieng check:web
+          for f in locales/*.json; do node packages/core/dist/cli.js locale check "$f" --complete || exit 1; done
+          node scripts/pack-check.mjs
+      - name: Create and push version tag
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "$tag"
+          git push origin "$tag"
+          echo "Pushed $tag"
