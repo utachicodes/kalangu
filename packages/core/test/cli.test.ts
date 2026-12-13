@@ -1,17 +1,22 @@
-import { mkdtemp, writeFile, rm, symlink, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm, symlink, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isEntryPoint, loadMessagesFile, main, type CliIo } from "../src/cli.js";
 import {
+  BUILTIN_MESSAGES,
   DEADLINE_MAX_MS,
   DEADLINE_WARN_MS,
   DEFAULT_DEADLINE_MS,
+  DEFAULT_DETECTION_TIMEOUT_MS,
+  DEFAULT_LANGUAGE_PRIORS,
   DEFAULT_RESUME_WINDOW_MS,
   DEFAULT_SMS_MAX_SEGMENTS,
   DEFAULT_USSD_BUDGET,
+  fr,
   memoryStore,
+  orderLanguages,
   SessionConflictError,
   SMS_LIMITS,
   en,
@@ -114,6 +119,7 @@ describe("kalangu guide", () => {
     expect(t.out()).toContain("simulator");
     expect(t.out()).toContain("budgets");
     expect(t.out()).toContain("session-stores");
+    expect(t.out()).toContain("language-menu");
     expect(t.out()).toContain("Usage: kalangu guide");
   });
 
@@ -187,6 +193,65 @@ describe("kalangu guide", () => {
     expect(out).toContain("sqliteStore");
     expect(out).toContain("WHERE version = ?");
     expect(out).toContain("22.13");
+  });
+
+  it("prints the language-menu guidance, with the priors and locale strings the code enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "language-menu"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("first contact");
+    expect(out).toContain("remembered for their");
+    expect(out).toContain("phone number on every channel");
+    expect(out).toContain("at least two languages");
+    expect(out).toContain("listed twice");
+    expect(out).toContain("same name");
+    expect(out).toContain("has no messages");
+    expect(out).toContain("Français");
+    expect(out).toContain("Wolof");
+    // Built-in priors, from languages.ts: Senegal and Kenya list theirs first.
+    expect(out).toContain(DEFAULT_LANGUAGE_PRIORS["221"]!.join(", "));
+    expect(out).toContain(DEFAULT_LANGUAGE_PRIORS["254"]!.join(", "));
+    expect(out).toContain("never hides a choice");
+    expect(out).toContain("declared order");
+    // The ordering those priors produce, for a declared en, fr, wo, sw support.
+    const supported = [
+      { code: "en", name: "English" },
+      { code: "fr", name: "Français" },
+      { code: "wo", name: "Wolof" },
+      { code: "sw", name: "Kiswahili" },
+    ];
+    expect(orderLanguages(supported, "+221771234567").map((l) => l.code)).toEqual(["fr", "wo", "en", "sw"]);
+    expect(orderLanguages(supported, "+254700000001").map((l) => l.code)).toEqual(["sw", "en", "fr", "wo"]);
+    expect(orderLanguages(supported, "US.13491208655302741918").map((l) => l.code)).toEqual(["en", "fr", "wo", "sw"]);
+    // Default heading and invalid-choice notice, from the built-in locales.
+    expect(Object.keys(BUILTIN_MESSAGES)).toEqual(["en", "fr"]);
+    expect(out).toContain(`${en["common.language"]} / ${fr["common.language"]}`);
+    expect(out).toContain(en["common.invalidChoice"]);
+    expect(out).toContain("typing the language's own");
+    expect(out).toContain("wolof");
+    expect(out).toContain("languageMenu()");
+    expect(out).toContain("goes back up");
+    expect(out).toContain("falls back");
+    expect(out).toContain("to the default locale, then English");
+    // Detection: no shipped detector, no default threshold, hint only.
+    expect(out).toContain("ships no detector");
+    expect(out).toContain("both numbers are required, with no default");
+    expect(out).toContain(String(DEFAULT_DETECTION_TIMEOUT_MS));
+    expect(out).toContain(en["common.suggestLanguage"].replace("{language}", "Wolof"));
+    expect(out).toContain("never");
+    expect(out).toContain("switches silently");
+    // Drafts in locales/ stay drafts: each file still says reviewed: false.
+    for (const code of ["wo", "ha", "sw"]) {
+      const raw = JSON.parse(await readFile(new URL(`../../../locales/${code}.draft.json`, import.meta.url), "utf8")) as {
+        _draft?: { reviewed?: unknown };
+      };
+      expect(raw._draft?.reviewed).toBe(false);
+      expect(out).toContain(`${code}.draft.json`);
+    }
+    expect(out).toContain("reviewed: false");
+    expect(out).toContain("not reviewed by a second speaker");
+    expect(out).toContain("does not load that folder");
+    expect(out).toContain("locale check");
   });
 
   it("prints the simulator guidance from the @kalangu/sim API", async () => {

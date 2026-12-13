@@ -44,6 +44,16 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><code>kalangu guide language-menu</code>: the fifth guide topic, on the language
+menu. It covers the first-contact choice and remembering it per phone
+number, the startup checks, ordering by calling-code priors (every
+language still listed), the default menu heading, answering by number
+or name, the built-in <code>en</code> and <code>fr</code> messages with fallback for partial
+translations, detection as a hint, and the Wolof, Hausa and Swahili
+drafts in <code>locales/</code>, which stay unreviewed drafts that Kalangu does
+not load. Priors, built-in locale codes and strings, and the detection
+timeout are taken from the code and pinned in the CLI tests (part of
+#119).</li>
 <li><code>kalangu guide session-stores</code>: the fourth guide topic, on session
 stores. It covers keying by phone number, the <code>resumeWindowMs</code> default,
 the in-memory default store, versioned saves with <code>ifVersion</code> and

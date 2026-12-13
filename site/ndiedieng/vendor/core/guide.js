@@ -6,22 +6,26 @@
  * Load-bearing facts are taken from the code that enforces them: the
  * deadline and resume-window constants in agent.ts, the budget constants
  * in budget/ussd.ts and budget/sms.ts, the session store in session.ts
- * and its contract in storeChecks.ts, and the built-in locale strings.
- * The CLI tests pin those values, so a change to a constant or a string
- * fails a test until this text is updated with it. The simulator text
- * follows docs/agents.md ("Testing") and packages/sim/src/phone.ts.
+ * and its contract in storeChecks.ts, the language priors and detection
+ * timeout in languages.ts, and the built-in locale strings. The CLI
+ * tests pin those values, so a change to a constant or a string fails a
+ * test until this text is updated with it. The simulator text follows
+ * docs/agents.md ("Testing") and packages/sim/src/phone.ts. The language
+ * menu text also states the draft status recorded in locales/README.md.
  */
 import { DEFAULT_DEADLINE_MS, DEFAULT_RESUME_WINDOW_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
 import { DEFAULT_SMS_MAX_SEGMENTS, SMS_LIMITS } from "./budget/sms.js";
 import { DEFAULT_USSD_BUDGET } from "./budget/ussd.js";
-import { en } from "./locales.js";
+import { DEFAULT_DETECTION_TIMEOUT_MS, DEFAULT_LANGUAGE_PRIORS } from "./languages.js";
+import { BUILTIN_MESSAGES, en, fr } from "./locales.js";
 import { memoryStore, SessionConflictError } from "./session.js";
-export const GUIDE_TOPICS = ["deferral", "simulator", "budgets", "session-stores"];
+export const GUIDE_TOPICS = ["deferral", "simulator", "budgets", "session-stores", "language-menu"];
 const DESCRIPTIONS = {
     deferral: "Slow USSD answers: deadlineMs, the deferred notice, and SMS delivery.",
     simulator: "Test an agent on a simulated phone (@kalangu/sim), with no gateway.",
     budgets: "Screen and segment budgets: USSD pagination, safe characters, SMS segments.",
     "session-stores": "Session stores: keying by phone, the resume window, versioned saves.",
+    "language-menu": "The language menu: first-contact choice, ordering, messages, drafts.",
 };
 export const GUIDE_USAGE = `Usage: kalangu guide [topic]
 
@@ -45,6 +49,8 @@ export function guideText(topic) {
         return budgetsGuide();
     if (topic === "session-stores")
         return sessionStoresGuide();
+    if (topic === "language-menu")
+        return languageMenuGuide();
     return undefined;
 }
 function deferralGuide() {
@@ -222,6 +228,84 @@ Source: packages/core/test/session-store.test.ts covers the in-memory
 store's versioning and conflicts, packages/core/src/storeChecks.ts is
 the contract itself, and examples/clinic/test/sqliteStore.test.ts
 covers the durable store across two connections and a restart.`;
+}
+function languageMenuGuide() {
+    const senegal = (DEFAULT_LANGUAGE_PRIORS["221"] ?? []).join(", ");
+    const kenya = (DEFAULT_LANGUAGE_PRIORS["254"] ?? []).join(", ");
+    const suggest = en["common.suggestLanguage"].replace("{language}", "Wolof");
+    return `# Kalangu guide: the language menu
+
+When to use it: an agent that speaks more than one language. The user
+chooses once, on first contact, and the choice is remembered for their
+phone number on every channel (docs/agents.md, "Languages";
+docs/languages-design.md section 4; docs/design.md section 4.7).
+
+Setup (docs/agents.md, "Languages"):
+
+\`\`\`js
+createAgent({
+  languages: {
+    supported: [
+      { code: "fr", name: "Français" },
+      { code: "wo", name: "Wolof" },
+      { code: "en", name: "English" },
+    ],
+  },
+  messages: { wo: { /* Kalangu's fixed strings in Wolof */ } },
+});
+\`\`\`
+
+Rules:
+
+- \`languages.supported\` needs at least two languages: one language
+  needs no menu. Startup refuses a code listed twice, two languages
+  with the same name, or a language that has no messages.
+- Each language is named in itself (\`Français\`, \`Wolof\`), so a user
+  who cannot read the menu in another language can still choose.
+- The calling code only orders the menu. The built-in priors list
+  ${senegal} first for +221 (Senegal) and ${kenya} first for +254
+  (Kenya). Every supported language is always listed exactly once:
+  a prior reorders the menu, it never hides a choice. A number with
+  no prior (an id that is not an E.164 phone number) keeps the
+  declared order. Pass your own \`priors\` to replace the built-ins.
+- With no \`title\`, the menu heading joins each language's own word
+  for "Language", in the order the languages are supported: with the
+  built-in ${Object.keys(BUILTIN_MESSAGES).join(", ")}, that is
+  "${en["common.language"]} / ${fr["common.language"]}".
+  \`languageMenu({ title })\` replaces it.
+- The user answers with the number, or by typing the language's own
+  name (for example \`wolof\` on SMS). An invalid choice re-shows the
+  menu headed "${en["common.invalidChoice"]}" and chooses nothing.
+  A dial string's first input is not a language choice: it is dropped
+  once and the menu is shown.
+- Choosing sets the language for good for that phone number, then
+  the start step follows. Later dials skip the menu. A
+  \`languageMenu()\` step in your tree is the same menu for switching
+  later: it needs \`languages\` of its own or in \`createAgent\`, goes
+  to its \`then\` target when it has one, and otherwise goes back up.
+- Only ${Object.keys(BUILTIN_MESSAGES).join(", ")} ship with messages
+  built in. Any other code needs its messages passed in \`messages\`
+  or startup refuses it. A missing key in a passed locale falls back
+  to the default locale, then English: partial translations work.
+- Kalangu ships no detector. Detection is a hint you supply with
+  \`languages.detection: { detector, threshold, minChars }\`, and
+  both numbers are required, with no default, until you measure one
+  (\`timeoutMs\` defaults to ${DEFAULT_DETECTION_TIMEOUT_MS}). It never
+  switches silently: a new number's first SMS lists the detected
+  language first in the menu, and a known number is asked
+  "${suggest}", at most once per conversation.
+- Translations in this repository's \`locales/\` folder are drafts,
+  not shipped languages: \`wo.draft.json\` (Wolof), \`ha.draft.json\`
+  (Hausa) and \`sw.draft.json\` (Swahili), each marked
+  \`reviewed: false\` and not reviewed by a second speaker. Kalangu
+  does not load that folder. Check a translation you are working on
+  with \`npx kalangu locale check <file>\` before passing its
+  \`messages\` object to your agent.
+
+Source: packages/core/test/language-menu.test.ts covers first-contact
+ordering, the choice being remembered, invalid choices and the startup
+checks; packages/core/src/languages.ts holds the priors and ordering,
+and locales/README.md records the drafts' status.`;
 }
 function simulatorGuide() {
     return `# Kalangu guide: testing with the simulator
