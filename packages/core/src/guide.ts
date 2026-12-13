@@ -12,6 +12,9 @@
  * test until this text is updated with it. The simulator text follows
  * docs/agents.md ("Testing") and packages/sim/src/phone.ts. The language
  * menu text also states the draft status recorded in locales/README.md.
+ * The first message text follows docs/agents.md ("The first SMS") and
+ * docs/first-message-design.md, and quotes the resume window and the
+ * built-in error, deferred notice, invalid choice and suggestion strings.
  */
 
 import { DEFAULT_DEADLINE_MS, DEFAULT_RESUME_WINDOW_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
@@ -21,7 +24,14 @@ import { DEFAULT_DETECTION_TIMEOUT_MS, DEFAULT_LANGUAGE_PRIORS } from "./languag
 import { BUILTIN_MESSAGES, en, fr } from "./locales.js";
 import { memoryStore, SessionConflictError } from "./session.js";
 
-export const GUIDE_TOPICS = ["deferral", "simulator", "budgets", "session-stores", "language-menu"] as const;
+export const GUIDE_TOPICS = [
+  "deferral",
+  "simulator",
+  "budgets",
+  "session-stores",
+  "language-menu",
+  "first-message",
+] as const;
 
 export type GuideTopic = (typeof GUIDE_TOPICS)[number];
 
@@ -31,6 +41,7 @@ const DESCRIPTIONS: Record<GuideTopic, string> = {
   budgets: "Screen and segment budgets: USSD pagination, safe characters, SMS segments.",
   "session-stores": "Session stores: keying by phone, the resume window, versioned saves.",
   "language-menu": "The language menu: first-contact choice, ordering, messages, drafts.",
+  "first-message": "The first SMS: reading it with onMessage, or showing the start.",
 };
 
 export const GUIDE_USAGE = `Usage: kalangu guide [topic]
@@ -54,6 +65,7 @@ export function guideText(topic: string): string | undefined {
   if (topic === "budgets") return budgetsGuide();
   if (topic === "session-stores") return sessionStoresGuide();
   if (topic === "language-menu") return languageMenuGuide();
+  if (topic === "first-message") return firstMessageGuide();
   return undefined;
 }
 
@@ -313,6 +325,96 @@ Source: packages/core/test/language-menu.test.ts covers first-contact
 ordering, the choice being remembered, invalid choices and the startup
 checks; packages/core/src/languages.ts holds the priors and ordering,
 and locales/README.md records the drafts' status.`;
+}
+
+function firstMessageGuide(): string {
+  const suggest = en["common.suggestLanguage"].replace("{language}", "Wolof");
+  return `# Kalangu guide: the first message (onMessage)
+
+When to use it: an SMS agent that takes free-text reports or keywords.
+Without help, the SMS that starts a conversation is not read as input,
+so a report sent first has to be sent again after the menu. With
+\`onMessage\`, that first SMS is read at once (docs/agents.md, "The
+first SMS"; docs/first-message-design.md sections 4, 5 and 8).
+
+\`\`\`js
+createAgent({
+  start,
+  onMessage: async (text, ctx) => {
+    if (text.length < 15) return;            // "hi", "menu": the start, as before
+    const report = await saveReport(ctx.phone, text);
+    return \`Report \${report.code} received. Thank you.\`;
+  },
+  // ...
+});
+\`\`\`
+
+The length check is the developer's own example rule, not a core
+default. What a first message means (a report, a keyword, a greeting)
+is decided by your handler.
+
+Rules:
+
+- A conversation starts when nothing is waiting for an answer: no
+  turn is on screen, a final \`say\` has ended the conversation, or a
+  waiting question has lapsed after \`resumeWindowMs\` without activity
+  (default ${DEFAULT_RESUME_WINDOW_MS} ms, ${DEFAULT_RESUME_WINDOW_MS / 60000} minutes).
+  After that window the next SMS starts a conversation again.
+- \`onMessage\` gets the trimmed text, as a handler: \`(text, ctx) => reply\`.
+  Its reply works like any handler's: a string or \`say\` ends the
+  conversation, a step is shown next, and nothing shows the start,
+  exactly as without it. Startup refuses a value that is not a
+  function: "\`onMessage\` must be a function: (text, ctx) => reply".
+- A bare number is passed like any other text. It is not read as the
+  start menu's option (for example \`2\` does not choose option 2):
+  your handler decides, and returning nothing sends it to the start.
+- It is never called on USSD, a dial string included; for an SMS
+  that answers a waiting question, where free text sent to a waiting
+  menu stays "${en["common.invalidChoice"]}"; or while a deferred
+  answer is on its way, where the user sees
+  "${en["common.deferredNotice"]}" instead.
+- If \`onMessage\` throws, the user gets "${en["common.error"]}" and
+  the session is left at the start, as for any handler. SMS is not a
+  live channel, so there is no deadline deferral here: the handler
+  may take as long as it needs.
+- Without \`onMessage\`, an agent behaves as before: whatever a
+  conversation-starting SMS says, the start is shown, and the text
+  is used only as a language detection hint. See
+  \`kalangu guide language-menu\` for the menu itself.
+
+Languages come first when a choice is still needed:
+
+- A number that has not chosen a language gets the language menu
+  first, so the reply can be in its language. The message is held
+  in the session record, as \`heldMessage\`, and is not run yet.
+  Only one message is held, so a second SMS before the choice
+  answers the language menu. Choosing on SMS runs the held
+  message once, in the language chosen; if it returns nothing, the
+  start step follows in that language. If the number never
+  chooses, the held message never runs.
+- A held message is dropped when the position resets after
+  \`resumeWindowMs\`, and when the language is then chosen on USSD,
+  since \`onMessage\` never runs on USSD.
+- A number that has a language, but whose first SMS a configured
+  detector places in another supported language, is asked
+  "${suggest}" first. The message is held through that offer and
+  runs after Yes in the suggested language, or after No in the
+  language kept. Detection never chooses silently (see
+  \`kalangu guide language-menu\`).
+- Of two answers racing to settle a held message, only one runs
+  \`onMessage\`.
+
+Example: in Ndiédieng a chief's report
+(\`examples/ndiedieng/src/agent.ts\`) is sorted and recorded from
+the first SMS at once, while anything under 15 characters, or
+exactly "menu", "aide" or "help", still opens the menu. The 15 is
+that example's own check, not a core default.
+
+Source: packages/core/test/first-message.test.ts covers the trimmed
+text, the reply rules, the cases where it is not called, the resume
+window lapse, the held message through the language menu and the
+suggestion offer, and the error reply; docs/first-message-design.md
+records the decision and the settled questions of section 8.`;
 }
 
 function simulatorGuide(): string {
