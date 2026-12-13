@@ -5,6 +5,7 @@
  */
 
 import { smsChannel, ussdChannel, type Agent } from "@kalangu/core";
+import type { FakeCallbackStatus, FakeProvider } from "./payments/fakeProvider.js";
 
 export interface SimPhoneOptions {
   /** The simulated subscriber's number. Default "+254700000001". */
@@ -17,6 +18,12 @@ export interface SimPhoneOptions {
   operator?: string;
   /** Sender name shown on SMS from the agent. Default "AGENT". */
   sender?: string;
+  /**
+   * The fake provider behind a payments agent (`createFakeProvider()` from
+   * `@kalangu/sim`, the same instance passed as `payments.provider`). Gives
+   * `deliverCallback` the provider whose outcome the callback reports.
+   */
+  fakeProvider?: FakeProvider;
 }
 
 export interface Screen {
@@ -43,6 +50,7 @@ export class SimPhone {
   readonly agent: Agent;
 
   private readonly code: string | undefined;
+  private readonly fakeProvider: FakeProvider | undefined;
   private listeners: Array<(sms: SimSms) => void> = [];
   private session: { id: string; inputs: string[] } | null = null;
   private sessions = 0;
@@ -52,6 +60,7 @@ export class SimPhone {
     this.operator = options.operator ?? "Safaricom KE";
     this.sender = options.sender ?? "AGENT";
     this.code = options.code;
+    this.fakeProvider = options.fakeProvider;
     this.agent = agent.withChannels([
       ussdChannel({
         id: SIM_USSD_CHANNEL,
@@ -94,6 +103,34 @@ export class SimPhone {
   /** Drops the session, as when the user cancels or the network times out. */
   hangUp(): void {
     this.session = null;
+  }
+
+  /**
+   * Delivers a provider callback for a payment to the agent, as a real
+   * provider's callback route would (docs/payments-design.md §6.4,
+   * issue #118): the fake provider records the outcome, then the payment
+   * settles through this phone's agent, which re-checks the status with the
+   * provider and sends the outcome by SMS exactly once. The callback body is
+   * a hint, not the truth, so a second delivery sends no second SMS.
+   *
+   * Works with no live session (the usual case: Yes ended the USSD session)
+   * and while one is open: the outcome arrives in the inbox, and the session
+   * takes the outcome's own position, exactly as for a poll-settled payment.
+   * Needs the phone created with
+   * `{ fakeProvider }` (the instance behind the agent's payments) and an
+   * agent with payments configured. For a payment id the provider never
+   * initiated, nothing is recorded and settling changes no screen and no
+   * store record.
+   */
+  async deliverCallback(id: string, status: FakeCallbackStatus): Promise<void> {
+    if (!this.fakeProvider) {
+      throw new TypeError("deliverCallback needs the fake provider: createPhone(agent, { fakeProvider })");
+    }
+    if (!this.agent.payments) {
+      throw new TypeError("deliverCallback needs an agent with payments configured");
+    }
+    this.fakeProvider.deliverCallback(id, status);
+    await this.agent.payments.settle(id);
   }
 
   /** Sends an SMS to the agent; its reply, if any, lands in the inbox. */

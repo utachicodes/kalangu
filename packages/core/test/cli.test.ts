@@ -389,16 +389,19 @@ describe("kalangu guide", () => {
     expect(out).toContain("agent.payments.settle(id)");
     expect(out).toContain("phone.agent.payments.settle(id)");
     expect(out).toContain("stay empty");
-    expect(out).toContain("never trusts a callback body");
+    expect(out).toContain("re-checks the status with the provider and never trusts\n  the callback body alone");
     expect(out).toContain("sends no second SMS");
-    expect(out).toContain("Settling an unknown id is a no-op");
-    // No callback delivery exists in the fake provider: pin that in its source.
-    expect(out).toContain("There is no callback to rehearse with");
-    expect(out).toContain("is not built yet");
+    expect(out).toContain("Settling an unknown id is a\n  no-op");
+    // Callback rehearsal now exists: pin its API and honesty framing.
+    expect(out).toContain("phone.deliverCallback(id, status)");
+    expect(out).toContain("createPhone(agent, { fakeProvider: provider })");
+    expect(out).toContain("returns `false` and records");
+    // Source pins for the fake provider's callback behavior.
     const fakeSource = await readFile(
       new URL("../../../packages/sim/src/payments/fakeProvider.ts", import.meta.url),
       "utf8",
     );
+    expect(fakeSource).toContain("deliverCallback");
     expect(fakeSource).not.toContain("routes");
     expect(fakeSource).toContain('options.provider ?? "FAKE_MOMO"');
     expect(fakeSource).toContain('options.country ?? "XA"');
