@@ -19,6 +19,25 @@ their fluent output suggests, and nobody who does not speak the language can
 tell. Each draft passes `kalangu locale check` (placeholders kept, every key
 present), which says nothing about whether the words are right.
 
+## UCS-2 warnings in the drafts
+
+Checked on 13 Dec 2026 with `locale check --complete`: every draft has all
+32 messages, keeps every `{placeholder}`, and has 0 errors. Hausa has 15
+warnings and Wolof 9 (Swahili 0), and every warning is the SMS encoding:
+letters outside GSM-7 send the whole message as UCS-2 (70 characters per
+segment instead of 160). In Hausa those are the hooked letters `ɓ`, `ɗ`
+and `ƙ`; in Wolof, `ë`, `ç` and `ó`. One Hausa message
+(`payments.unresolved`, 73 characters) also takes 2 UCS-2 segments.
+
+These warnings are not placeholders, missing keys or typos to fix by
+stripping letters: Hausa `ɓ`/`b`, `ɗ`/`d` and `ƙ`/`k` are different
+sounds (languages design section 2.3), and the shipped French locale
+keeps its own UCS-2 warnings for `ê` and `ç` the same way. Whether a
+draft should trade its standard spelling for plain ASCII is a choice
+for the native speaker who reviews it (the maintainer for Wolof), not
+a mechanical fix. Shortening `payments.unresolved` in Hausa is the
+same kind of choice, and also waits for that review.
+
 ## Reviewing a draft
 
 If you speak one of these languages:

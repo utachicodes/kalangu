@@ -58,6 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   next to `en` and `fr` (decided), and the claim that the language menu drops
   a new number's first SMS is corrected: every conversation-starting SMS is
   only a trigger today, which the new first-message design addresses.
+- Locales: `locales/README.md` now records why the Hausa and Wolof drafts
+  warn in `locale check`: 15 and 9 warnings, 0 errors, all UCS-2 from
+  Hausa hooked letters and Wolof `ë`, `ç` and `ó`. No draft wording
+  changed, and no letters were stripped: folding them to ASCII waits
+  for a native speaker's review. Checked 13 Dec 2026.
 
 ### Fixed
 
