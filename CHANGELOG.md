@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide budgets`: the third guide topic, on screen and segment
+  budgets. It covers USSD pagination with the More line, reserved option
+  codes, safe characters, the SMS segment limits for GSM-7 and UCS-2, and
+  the rule that nothing is truncated. Limits are taken from the budget
+  constants and pinned in the CLI tests (part of #119).
 - `kalangu guide [topic]` in the core CLI: offline guidance on building
   agents, with no network access. With no topic it lists the topics. The
   first two topics are `deferral` (the `deadlineMs` default and ceiling,

@@ -44,6 +44,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><code>kalangu guide budgets</code>: the third guide topic, on screen and segment
+budgets. It covers USSD pagination with the More line, reserved option
+codes, safe characters, the SMS segment limits for GSM-7 and UCS-2, and
+the rule that nothing is truncated. Limits are taken from the budget
+constants and pinned in the CLI tests (part of #119).</li>
 <li><code>kalangu guide [topic]</code> in the core CLI: offline guidance on building
 agents, with no network access. With no topic it lists the topics. The
 first two topics are <code>deferral</code> (the <code>deadlineMs</code> default and ceiling,

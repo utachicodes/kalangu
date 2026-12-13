@@ -96,6 +96,9 @@ language menu and runs in the language chosen. The
 
 ## How screens are made
 
+`npx kalangu guide budgets` prints this section's rules as offline
+guidance, with the screen and segment limits from the code.
+
 - **USSD:** each screen fits 160 characters (`maxScreenChars` on the
   channel; Airtel Kenya allows 184). Longer text is split across screens with
   a `98. More` option, never cut. Screens are plain ASCII, because

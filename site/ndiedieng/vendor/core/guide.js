@@ -4,17 +4,21 @@
  * runtime-agnostic.
  *
  * Load-bearing facts are taken from the code that enforces them: the
- * deadline constants in agent.ts and the built-in locale strings. The CLI
- * tests pin those values, so a change to a constant or a string fails a test
- * until this text is updated with it. The simulator text follows
+ * deadline constants in agent.ts, the budget constants in budget/ussd.ts
+ * and budget/sms.ts, and the built-in locale strings. The CLI tests pin
+ * those values, so a change to a constant or a string fails a test until
+ * this text is updated with it. The simulator text follows
  * docs/agents.md ("Testing") and packages/sim/src/phone.ts.
  */
 import { DEFAULT_DEADLINE_MS, DEADLINE_MAX_MS, DEADLINE_WARN_MS } from "./agent.js";
+import { DEFAULT_SMS_MAX_SEGMENTS, SMS_LIMITS } from "./budget/sms.js";
+import { DEFAULT_USSD_BUDGET } from "./budget/ussd.js";
 import { en } from "./locales.js";
-export const GUIDE_TOPICS = ["deferral", "simulator"];
+export const GUIDE_TOPICS = ["deferral", "simulator", "budgets"];
 const DESCRIPTIONS = {
     deferral: "Slow USSD answers: deadlineMs, the deferred notice, and SMS delivery.",
     simulator: "Test an agent on a simulated phone (@kalangu/sim), with no gateway.",
+    budgets: "Screen and segment budgets: USSD pagination, safe characters, SMS segments.",
 };
 export const GUIDE_USAGE = `Usage: kalangu guide [topic]
 
@@ -34,6 +38,8 @@ export function guideText(topic) {
         return deferralGuide();
     if (topic === "simulator")
         return simulatorGuide();
+    if (topic === "budgets")
+        return budgetsGuide();
     return undefined;
 }
 function deferralGuide() {
@@ -77,6 +83,65 @@ Rules (docs/agents.md, "Slow answers"; docs/design.md section 4.6):
 
 Source: packages/core/test/deferral.test.ts covers the deadline, the
 notice, SMS delivery, the apology SMS and the configuration limits.`;
+}
+function budgetsGuide() {
+    const moreLine = `${DEFAULT_USSD_BUDGET.more}. ${en["common.more"]}`;
+    return `# Kalangu guide: budgets and segments
+
+When to use it: whenever a screen or message might be too long for the
+channel. Every outgoing USSD screen and SMS passes through the budgeter,
+so length is decided in one place, not by each handler.
+
+Rules (docs/agents.md, "How screens are made"; docs/design.md section 5):
+
+USSD:
+
+- Each screen fits at most ${DEFAULT_USSD_BUDGET.maxChars} characters by
+  default (\`maxChars\` on the USSD budget). Longer text paginates: every
+  screen but the last ends with "${moreLine}" and pressing
+  ${DEFAULT_USSD_BUDGET.more} shows the next one. Menus paginate the same
+  way, and an option line is never split from its number.
+- Option numbers skip the reserved codes (${DEFAULT_USSD_BUDGET.reserved.join(", ")}),
+  so an option can never collide with navigation.
+- Screens are plain ASCII (printable ASCII plus newline). Accents are
+  dropped (\`é\` becomes \`e\`), letters such as \`ŋ\` become \`ng\`, and
+  characters with no safe form are removed with a warning in the log by
+  default (\`unsafeChars: "${DEFAULT_USSD_BUDGET.unsafeChars}"\`), or
+  refused when \`unsafeChars\` is \`"throw"\`.
+- Nothing is cut to fit. A menu option, or a question with its first
+  option, that cannot fit one screen is a \`BudgetError\`, not a
+  shortened screen.
+- Set \`maxChars\` only up to what the operator allows. Airtel Kenya
+  allows 184 characters; the default stays at the conservative
+  ${DEFAULT_USSD_BUDGET.maxChars} (Safaricom KE and Nigeria).
+
+SMS:
+
+- Segment math is encoding-aware. GSM-7 holds
+  ${SMS_LIMITS.gsm7.single} characters in one segment and
+  ${SMS_LIMITS.gsm7.concatenated} per segment once concatenated. UCS-2
+  holds ${SMS_LIMITS.ucs2.single} and ${SMS_LIMITS.ucs2.concatenated}.
+- One character outside GSM-7 makes the whole message UCS-2. Characters
+  in the GSM-7 extension table (for example \`€\`) count as two units.
+- A reply may take up to ${DEFAULT_SMS_MAX_SEGMENTS} segments by default
+  (\`maxSegments\` on the SMS budget). Longer is a \`BudgetError\` you see,
+  never a silently cut message.
+- \`smsLength(text)\` returns the encoding, units, segment count,
+  characters per segment and the characters that forced UCS-2, so a
+  handler can check a message before it is sent.
+
+Example:
+
+\`\`\`js
+import { smsChannel, ussdChannel } from "@kalangu/core";
+
+ussdChannel({ budget: { maxChars: 184 } });  // only where allowed
+smsChannel({ budget: { maxSegments: ${DEFAULT_SMS_MAX_SEGMENTS} } });
+\`\`\`
+
+Source: packages/core/test/budget-ussd.test.ts and
+packages/core/test/budget-sms.test.ts cover pagination, reserved codes,
+safe characters, segment counts and the segment cap.`;
 }
 function simulatorGuide() {
     return `# Kalangu guide: testing with the simulator
