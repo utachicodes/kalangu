@@ -4,7 +4,15 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isEntryPoint, loadMessagesFile, main, type CliIo } from "../src/cli.js";
-import { DEADLINE_MAX_MS, DEADLINE_WARN_MS, DEFAULT_DEADLINE_MS, en } from "../src/index.js";
+import {
+  DEADLINE_MAX_MS,
+  DEADLINE_WARN_MS,
+  DEFAULT_DEADLINE_MS,
+  DEFAULT_SMS_MAX_SEGMENTS,
+  DEFAULT_USSD_BUDGET,
+  SMS_LIMITS,
+  en,
+} from "../src/index.js";
 
 function stubIo(files: Record<string, Record<string, unknown>> = {}) {
   const out: string[] = [];
@@ -101,6 +109,7 @@ describe("kalangu guide", () => {
     expect(await main(["guide"], t.io)).toBe(0);
     expect(t.out()).toContain("deferral");
     expect(t.out()).toContain("simulator");
+    expect(t.out()).toContain("budgets");
     expect(t.out()).toContain("Usage: kalangu guide");
   });
 
@@ -117,6 +126,29 @@ describe("kalangu guide", () => {
     expect(out).toContain("background");
     expect(out).toContain("never truncated");
     expect(out).toContain("SMS channel that can send");
+  });
+
+  it("prints the budgets guidance, with the screen and segment limits the budgeter enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "budgets"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("maxChars");
+    expect(out).toContain(String(DEFAULT_USSD_BUDGET.maxChars));
+    expect(out).toContain(`${DEFAULT_USSD_BUDGET.more}. ${en["common.more"]}`);
+    expect(out).toContain(DEFAULT_USSD_BUDGET.reserved.join(", "));
+    expect(out).toContain(`unsafeChars: "${DEFAULT_USSD_BUDGET.unsafeChars}"`);
+    expect(out).toContain("184");
+    expect(out).toContain("GSM-7");
+    expect(out).toContain(String(SMS_LIMITS.gsm7.single));
+    expect(out).toContain(String(SMS_LIMITS.gsm7.concatenated));
+    expect(out).toContain(String(SMS_LIMITS.ucs2.single));
+    expect(out).toContain(String(SMS_LIMITS.ucs2.concatenated));
+    expect(out).toContain("maxSegments");
+    expect(out).toContain(String(DEFAULT_SMS_MAX_SEGMENTS));
+    expect(out).toContain("smsLength");
+    expect(out).toContain("BudgetError");
+    expect(out).toContain("Nothing is cut to fit");
+    expect(out).toContain("never a silently cut message");
   });
 
   it("prints the simulator guidance from the @kalangu/sim API", async () => {
