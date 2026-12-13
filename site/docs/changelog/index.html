@@ -44,6 +44,9 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><p>CI: auto-tag the package version on <code>main</code> after full checks and run the
+release checks before npm publish (tag push or manual dispatch).</p>
+</li>
 <li><p>Simulated provider callbacks for payments rehearsal (issue #118): the
 fake provider records a callback outcome ahead of its time-based settle,
 and <code>SimPhone.deliverCallback(id, status)</code> settles through the phone&#39;s
