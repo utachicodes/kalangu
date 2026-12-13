@@ -203,6 +203,8 @@ alphabet makes the whole message UCS-2, 70 characters per segment instead
 of 160.</li>
 </ul>
 <h2 id="slow-answers">Slow answers<a class="anchor" href="#slow-answers" aria-label="Link to this section">#</a></h2>
+<p><code>npx kalangu guide deferral</code> prints this section&#39;s rules as offline
+guidance, with the deadline values and the notice text from the code.</p>
 <p>On USSD the gateway waits only about 10 seconds for a reply. A turn gets
 <code>deadlineMs</code> (default 4000, at most 10000), shared by everything it waits for:
 the handler, a payment&#39;s checks, and any further handlers a dial string runs
@@ -341,6 +343,7 @@ const handler = (req) =&gt; {
 clinic example does both (<code>CALLBACK_SECRET</code>, <code>ALLOWED_IPS</code>); see its
 <a href="https://github.com/utachicodes/kalangu/blob/main/examples/clinic/src/callbackGuard.ts" rel="noopener"><code>callbackGuard.ts</code></a>.</p>
 <h2 id="testing">Testing<a class="anchor" href="#testing" aria-label="Link to this section">#</a></h2>
+<p><code>npx kalangu guide simulator</code> prints this section as offline guidance.</p>
 <p><code>@kalangu/sim</code> replaces the agent&#39;s channels with a simulated phone, so
 nothing real is called:</p>
 <pre><code class="language-js">import { createPhone } from &quot;@kalangu/sim&quot;;

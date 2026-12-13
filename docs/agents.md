@@ -110,6 +110,9 @@ language menu and runs in the language chosen. The
 
 ## Slow answers
 
+`npx kalangu guide deferral` prints this section's rules as offline
+guidance, with the deadline values and the notice text from the code.
+
 On USSD the gateway waits only about 10 seconds for a reply. A turn gets
 `deadlineMs` (default 4000, at most 10000), shared by everything it waits for:
 the handler, a payment's checks, and any further handlers a dial string runs
@@ -273,6 +276,8 @@ clinic example does both (`CALLBACK_SECRET`, `ALLOWED_IPS`); see its
 [`callbackGuard.ts`](../examples/clinic/src/callbackGuard.ts).
 
 ## Testing
+
+`npx kalangu guide simulator` prints this section as offline guidance.
 
 `@kalangu/sim` replaces the agent's channels with a simulated phone, so
 nothing real is called:

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isEntryPoint, loadMessagesFile, main, type CliIo } from "../src/cli.js";
-import { en } from "../src/index.js";
+import { DEADLINE_MAX_MS, DEADLINE_WARN_MS, DEFAULT_DEADLINE_MS, en } from "../src/index.js";
 
 function stubIo(files: Record<string, Record<string, unknown>> = {}) {
   const out: string[] = [];
@@ -92,6 +92,71 @@ describe("kalangu locale check", () => {
     const t = stubIo();
     expect(await main(["locale", "check", "missing.json"], t.io)).toBe(2);
     expect(t.err()).toContain("Could not read missing.json: no such file");
+  });
+});
+
+describe("kalangu guide", () => {
+  it("lists the topics with no topic, and exits 0", async () => {
+    const t = stubIo();
+    expect(await main(["guide"], t.io)).toBe(0);
+    expect(t.out()).toContain("deferral");
+    expect(t.out()).toContain("simulator");
+    expect(t.out()).toContain("Usage: kalangu guide");
+  });
+
+  it("prints the deferral guidance, with the deadline values and notice the engine enforces", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "deferral"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("deadlineMs");
+    expect(out).toContain(String(DEFAULT_DEADLINE_MS));
+    expect(out).toContain(String(DEADLINE_WARN_MS));
+    expect(out).toContain(String(DEADLINE_MAX_MS));
+    expect(out).toContain(en["common.deferredNotice"]);
+    expect(out).toContain(en["common.error"]);
+    expect(out).toContain("background");
+    expect(out).toContain("never truncated");
+    expect(out).toContain("SMS channel that can send");
+  });
+
+  it("prints the simulator guidance from the @kalangu/sim API", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "simulator"], t.io)).toBe(0);
+    const out = t.out();
+    expect(out).toContain("@kalangu/sim");
+    expect(out).toContain("createPhone");
+    expect(out).toContain("phone.dial(");
+    expect(out).toContain("phone.press(");
+    expect(out).toContain("phone.hangUp()");
+    expect(out).toContain("phone.onSms(");
+    expect(out).toContain("runTerminal");
+  });
+
+  it("exits 2 with usage for an unknown topic, more than one topic, or an unknown option", async () => {
+    const unknown = stubIo();
+    expect(await main(["guide", "payments"], unknown.io)).toBe(2);
+    expect(unknown.err()).toContain("Unknown guide topic: payments");
+    expect(unknown.err()).toContain("Usage: kalangu guide");
+    expect(unknown.err()).toContain("deferral");
+    expect(unknown.out()).toBe("");
+
+    const extra = stubIo();
+    expect(await main(["guide", "deferral", "simulator"], extra.io)).toBe(2);
+    expect(extra.err()).toContain("Only one guide topic");
+
+    const option = stubIo();
+    expect(await main(["guide", "--nope"], option.io)).toBe(2);
+    expect(option.err()).toContain("Unknown option --nope");
+  });
+
+  it("prints the guide usage for guide --help, and mentions guide in the top-level help", async () => {
+    const t = stubIo();
+    expect(await main(["guide", "--help"], t.io)).toBe(0);
+    expect(t.out()).toContain("Usage: kalangu guide");
+    const top = stubIo();
+    expect(await main(["--help"], top.io)).toBe(0);
+    expect(top.out()).toContain("kalangu guide [topic]");
+    expect(top.out()).toContain("kalangu locale check");
   });
 });
 

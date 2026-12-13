@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `kalangu guide [topic]` in the core CLI: offline guidance on building
+  agents, with no network access. With no topic it lists the topics. The
+  first two topics are `deferral` (the `deadlineMs` default and ceiling,
+  the deferred notice, SMS delivery of the late answer, the `background`
+  requirement on freezing platforms, and the rule that answers are never
+  truncated) and `simulator` (testing on a simulated phone with
+  `@kalangu/sim`). Deadline values and printed strings are taken from the
+  code that enforces them and pinned in the CLI tests (part of #119).
 - `createAgent({ onMessage })`: an agent can read the SMS that starts a
   conversation instead of answering it with the start. Its reply works like
   any handler's, and returning nothing shows the start as before. Never called
