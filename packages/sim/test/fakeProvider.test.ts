@@ -76,4 +76,40 @@ describe("createFakeProvider", () => {
   it("has the id \"fake\"", async () => {
     expect(createFakeProvider().id).toBe("fake");
   });
+
+  it("reports a delivered callback outcome ahead of the settle delay", async () => {
+    const provider = createFakeProvider({ settleAfterMs: 60_000 });
+    await provider.initiate(payment);
+    expect(await provider.status("pay-1")).toMatchObject({ found: true, status: "PROCESSING" });
+    expect(provider.deliverCallback("pay-1", "COMPLETED")).toBe(true);
+    expect(await provider.status("pay-1")).toMatchObject({ found: true, status: "COMPLETED" });
+  });
+
+  it("reports a delivered failure callback even when alwaysFail is off", async () => {
+    const provider = createFakeProvider({ settleAfterMs: 60_000 });
+    await provider.initiate(payment);
+    expect(provider.deliverCallback("pay-1", "FAILED")).toBe(true);
+    expect(await provider.status("pay-1")).toMatchObject({ found: true, status: "FAILED" });
+  });
+
+  it("keeps the first delivered outcome when a callback arrives twice", async () => {
+    const provider = createFakeProvider({ settleAfterMs: 60_000 });
+    await provider.initiate(payment);
+    expect(provider.deliverCallback("pay-1", "COMPLETED")).toBe(true);
+    expect(provider.deliverCallback("pay-1", "FAILED")).toBe(true);
+    expect(await provider.status("pay-1")).toMatchObject({ found: true, status: "COMPLETED" });
+  });
+
+  it("records nothing for a callback about a payment never initiated", async () => {
+    const provider = createFakeProvider();
+    expect(provider.deliverCallback("never-initiated", "COMPLETED")).toBe(false);
+    expect(await provider.status("never-initiated")).toEqual({ found: false });
+  });
+
+  it("refuses a callback status that is not a final outcome", async () => {
+    const provider = createFakeProvider();
+    await provider.initiate(payment);
+    expect(() => provider.deliverCallback("pay-1", "PROCESSING" as never)).toThrow(TypeError);
+    expect(await provider.status("pay-1")).toMatchObject({ found: true, status: "PROCESSING" });
+  });
 });

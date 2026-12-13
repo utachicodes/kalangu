@@ -473,6 +473,8 @@ the \`pay\` step and the payment controller in
 import { createAgent, memoryPaymentStore, menu, pay, say, smsChannel, ussdChannel } from "@kalangu/core";
 import { createFakeProvider, createPhone } from "@kalangu/sim";
 
+const provider = createFakeProvider(); // defaults below; keep it for callbacks
+
 const agent = createAgent({
   start: menu("Clinic", {
     "Pay consultation": pay(
@@ -486,7 +488,7 @@ const agent = createAgent({
   }),
   channels: [ussdChannel(), smsChannel({ send: async () => {} })],
   payments: {
-    provider: createFakeProvider(),              // defaults below
+    provider,                                    // the fake provider above
     store: memoryPaymentStore(),                 // tests and simulator only
     payeeName: "CLINIC",
     // Example limits (docs/payments-design.md section 5), not defaults:
@@ -495,13 +497,15 @@ const agent = createAgent({
   },
 });
 
-const phone = createPhone(agent, { code: "*384*1#" });
+const phone = createPhone(agent, { code: "*384*1#", fakeProvider: provider });
 await phone.dial("*384*1#");
 await phone.press("1");   // the confirm screen
 await phone.press("1");   // Yes: the session ends, the payment starts
 phone.hangUp();           // no live session left; the payment continues
 // After the fake provider settles and a poll runs, phone.inbox holds the
-// onPaid text and then the receipt, by SMS.
+// onPaid text and then the receipt, by SMS. Or settle it at once, at the
+// moment you choose, with a delivered callback (below):
+// await phone.deliverCallback(paymentId, "COMPLETED");
 \`\`\`
 
 Policy, before anything is asked of the user:
@@ -565,22 +569,35 @@ The fake provider (\`createFakeProvider\` in \`@kalangu/sim\`):
   \`COMPLETED\`, or \`FAILED\` when \`alwaysFail: true\` is set.
   \`alwaysRefuse: true\` makes \`resolve\` refuse with kind
   \`"provider-closed"\` instead of a provider choice.
-- There is no callback to rehearse with: the fake provider has no callback
-  route and no way to deliver a callback, and neither does the simulated
-  phone. Delivering a provider callback in the middle of a simulated
-  conversation is not built yet.
-- What does exist is the settle path a callback route would call:
-  \`agent.payments.settle(id)\` re-checks the status with the provider and
-  never trusts a callback body. While the fake still reports \`PROCESSING\`,
-  settle sends no SMS and changes no outcome. Once it reports a final
-  status, settle (or polling) delivers the outcome exactly once: settling
-  again sends no second SMS. Settling an unknown id is a no-op. In the
-  simulator, settle through \`phone.agent.payments.settle(id)\`:
-  \`createPhone\` builds its own agent with the simulated channels, and
-  outcome delivery uses that agent's SMS sender. Settling through the
-  original \`agent\` in the snippet above would send the outcome to its
-  no-op \`send\` stub and claim the notification, so \`phone.inbox\` would
-  stay empty.
+- Callbacks can be rehearsed with \`phone.deliverCallback(id, status)\`, where
+  \`status\` is \`"COMPLETED"\` or \`"FAILED"\`: the outcome is recorded at the
+  fake provider, so \`status\` reports it at once, ahead of \`settleAfterMs\`,
+  and the payment then settles through the phone's agent. The phone needs
+  the same provider instance the agent uses:
+  \`createPhone(agent, { fakeProvider: provider })\` (above). Delivering a
+  callback is the provider's half plus the settle a callback route would
+  call: the agent re-checks the status with the provider and never trusts
+  the callback body alone (docs/payments-design.md section 6.4). A
+  \`"FAILED"\` callback ends the payment as \`FAILED\`: \`onFailed\` runs, its
+  SMS arrives once, and no receipt is sent.
+- The first delivered outcome stands. Delivering a callback twice, or a late
+  one disagreeing with the outcome, sends no second SMS and changes no
+  recorded status. For a payment id the fake never initiated,
+  \`provider.deliverCallback(id, status)\` returns \`false\` and records
+  nothing; through the phone, settling that id is a no-op, so no screen and
+  no store record change.
+- The settle path itself is still there: \`agent.payments.settle(id)\`
+  re-checks the status with the provider. While the fake still reports
+  \`PROCESSING\`, settle sends no SMS and changes no outcome, so a callback
+  claiming success the provider cannot confirm settles nothing. Once it
+  reports a final status, settle (or polling) delivers the outcome exactly
+  once: settling again sends no second SMS. Settling an unknown id is a
+  no-op. In the simulator, settle through
+  \`phone.agent.payments.settle(id)\`: \`createPhone\` builds its own agent
+  with the simulated channels, and outcome delivery uses that agent's SMS
+  sender. Settling through the original \`agent\` in the snippet above would
+  send the outcome to its no-op \`send\` stub and claim the notification, so
+  \`phone.inbox\` would stay empty.
 
 Hang-up and redial rehearsal:
 
@@ -594,6 +611,15 @@ Hang-up and redial rehearsal:
   only one payment is recorded for that phone number.
 - Redialling after the outcome shows the start again, and the pay step can
   be offered again, because a completed payment is no longer pending.
+- A callback can be delivered while hung up, while a new session is live, or
+  after redialling inside the resume window (\`resumeWindowMs\`, default
+  ${DEFAULT_RESUME_WINDOW_MS} ms): the outcome SMS arrives exactly once either
+  way. What the session shows next is the outcome's own position, as with a
+  poll-settled payment: with a \`say\` \`onPaid\` or \`onFailed\`, redialling
+  after the callback landed shows the start again, not the dropped question.
+  After the window lapses a redial also starts at the top, and the callback
+  still notifies once: the lapse loses the dropped position, never the
+  outcome.
 
 Polling, give-up and reconcile:
 
@@ -633,9 +659,13 @@ session ending before initiating, polling to completion, a callback that
 settles through check-status rather than its body, a late duplicate settle
 sending no second SMS, refusals before any confirm screen, one payment in
 flight per phone and the give-up window, at handler level;
-packages/sim/test/fakeProvider.test.ts covers the fake provider defaults
-above; packages/sim/test/sim.test.ts covers \`hangUp()\` and dialling again
-on the simulated phone.`;
+packages/sim/test/fakeProvider.test.ts covers the fake provider defaults and
+deliverable callback outcomes above; packages/sim/test/sim.test.ts covers
+\`hangUp()\` and dialling again on the simulated phone;
+packages/sim/test/callbackDelivery.test.ts covers delivering callbacks
+through the simulated phone: during a live session, after a hang-up and a
+redial inside and outside the resume window (\`resumeWindowMs\`), duplicate
+callbacks, a failure callback, and a callback for an unknown reference.`;
 }
 
 function simulatorGuide(): string {

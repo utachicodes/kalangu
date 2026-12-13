@@ -4,4 +4,4 @@ export { box, formatSms, runTerminal } from "./terminal.js";
 export type { TerminalInput, TerminalOptions, TerminalOutput } from "./terminal.js";
 
 export { createFakeProvider } from "./payments/fakeProvider.js";
-export type { FakeProviderOptions } from "./payments/fakeProvider.js";
+export type { FakeCallbackStatus, FakeProvider, FakeProviderOptions } from "./payments/fakeProvider.js";

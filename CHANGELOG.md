@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Simulated provider callbacks for payments rehearsal (issue #118): the
+  fake provider records a callback outcome ahead of its time-based settle,
+  and `SimPhone.deliverCallback(id, status)` settles through the phone's
+  agent, re-checking status with the provider as a callback route would.
+  The first outcome stands, a duplicate sends no second SMS, and an
+  unknown payment id changes nothing. The `guide payments-sandbox` topic
+  now teaches this path; it still says plainly that no real provider
+  adapter exists and payments must not use real money.
+
 - `kalangu guide payments-sandbox`: the seventh guide topic, and the last
   in the #119 breakdown. It covers rehearsing a `pay` step with the fake
   provider in `@kalangu/sim`, and says plainly what that is: the payments
