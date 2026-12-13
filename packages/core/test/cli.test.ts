@@ -387,6 +387,8 @@ describe("kalangu guide", () => {
     expect(agentSource).toContain("payment.id.slice(0, 8)");
     // Callback path: settle re-checks status, never trusts a body, exactly once.
     expect(out).toContain("agent.payments.settle(id)");
+    expect(out).toContain("phone.agent.payments.settle(id)");
+    expect(out).toContain("stay empty");
     expect(out).toContain("never trusts a callback body");
     expect(out).toContain("sends no second SMS");
     expect(out).toContain("Settling an unknown id is a no-op");

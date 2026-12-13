@@ -562,7 +562,13 @@ The fake provider (\`createFakeProvider\` in \`@kalangu/sim\`):
   never trusts a callback body. While the fake still reports \`PROCESSING\`,
   settle sends no SMS and changes no outcome. Once it reports a final
   status, settle (or polling) delivers the outcome exactly once: settling
-  again sends no second SMS. Settling an unknown id is a no-op.
+  again sends no second SMS. Settling an unknown id is a no-op. In the
+  simulator, settle through \`phone.agent.payments.settle(id)\`:
+  \`createPhone\` builds its own agent with the simulated channels, and
+  outcome delivery uses that agent's SMS sender. Settling through the
+  original \`agent\` in the snippet above would send the outcome to its
+  no-op \`send\` stub and claim the notification, so \`phone.inbox\` would
+  stay empty.
 
 Hang-up and redial rehearsal:
 
