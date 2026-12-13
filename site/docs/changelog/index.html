@@ -44,6 +44,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><code>kalangu guide [topic]</code> in the core CLI: offline guidance on building
+agents, with no network access. With no topic it lists the topics. The
+first two topics are <code>deferral</code> (the <code>deadlineMs</code> default and ceiling,
+the deferred notice, SMS delivery of the late answer, the <code>background</code>
+requirement on freezing platforms, and the rule that answers are never
+truncated) and <code>simulator</code> (testing on a simulated phone with
+<code>@kalangu/sim</code>). Deadline values and printed strings are taken from the
+code that enforces them and pinned in the CLI tests (part of #119).</li>
 <li><code>createAgent({ onMessage })</code>: an agent can read the SMS that starts a
 conversation instead of answering it with the start. Its reply works like
 any handler&#39;s, and returning nothing shows the start as before. Never called

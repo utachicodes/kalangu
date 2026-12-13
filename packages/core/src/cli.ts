@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
  * `kalangu locale check <file>`: checks a translation file
- * (docs/languages-design.md §8). Node only, and kept out of the package's
- * main export so the engine stays runtime-agnostic.
+ * (docs/languages-design.md §8). `kalangu guide [topic]`: prints offline
+ * guidance on building agents (src/guide.ts). Node only, and kept out of
+ * the package's main export so the engine stays runtime-agnostic.
  */
 
 import { realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { GUIDE_USAGE, guideList, guideText } from "./guide.js";
 import { checkLocale, formatReport } from "./localeCheck.js";
 
 export interface CliIo {
@@ -18,7 +20,15 @@ export interface CliIo {
   load(path: string): Promise<Record<string, unknown>>;
 }
 
-const USAGE = `Usage: kalangu locale check <file> [options]
+const USAGE = `Usage: kalangu <command> [options]
+
+Commands:
+  kalangu locale check <file> [options]  check a translation file
+  kalangu guide [topic]                  print offline guidance on building
+                                         agents (run "kalangu guide" with no
+                                         topic to list the topics)
+
+Locale check:
 
 Checks a translation file against the built-in English messages: missing and
 unknown keys, lost {placeholders}, and how each string fits a USSD screen and
@@ -41,6 +51,7 @@ Exit status: 0 if the check passes, 1 if it does not, 2 for a usage error.`;
 
 export async function main(argv: readonly string[], io: CliIo = nodeIo()): Promise<number> {
   const args = [...argv];
+  if (args[0] === "guide") return guideCommand(args.slice(1), io);
   if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
     io.stdout(USAGE);
     return args.length === 0 ? 2 : 0;
@@ -83,6 +94,34 @@ export async function main(argv: readonly string[], io: CliIo = nodeIo()): Promi
   const report = checkLocale(code, messages, { complete: flags.complete });
   io.stdout(formatReport(report, { verbose: flags.verbose }));
   return report.errors > 0 || (flags.strict && report.warnings > 0) ? 1 : 0;
+}
+
+/** `kalangu guide [topic]`: no topic lists the topics, one topic prints its guidance. */
+function guideCommand(args: readonly string[], io: CliIo): number {
+  if (args.length === 0) {
+    io.stdout(guideList());
+    return 0;
+  }
+  if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
+    io.stdout(GUIDE_USAGE);
+    return 0;
+  }
+  if (args.length > 1) {
+    io.stderr(`Only one guide topic at a time, got ${args.join(" ")}\n\n${GUIDE_USAGE}`);
+    return 2;
+  }
+  const topic = args[0] as string;
+  if (topic.startsWith("-")) {
+    io.stderr(`Unknown option ${topic}\n\n${GUIDE_USAGE}`);
+    return 2;
+  }
+  const text = guideText(topic);
+  if (text === undefined) {
+    io.stderr(`Unknown guide topic: ${topic}\n\n${GUIDE_USAGE}`);
+    return 2;
+  }
+  io.stdout(text);
+  return 0;
 }
 
 function usageError(io: CliIo, message: string): number {
