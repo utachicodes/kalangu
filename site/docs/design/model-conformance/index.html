@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalangu: checking an agent model before it meets a phone · Kalangu</title>
-<meta name="description" content="Status: draft for review. No code yet. The first step proposed here is checkModel in @kalangu/core, modelled on checkSessionStore. Date: 2026-12-14. Scope: the ">
+<meta name="description" content="Status: built as proposed here: checkModel in @kalangu/core (packages/core/src/modelChecks.ts), with the clinic nurses as first subjects in the clinic tests. Th">
 <link rel="canonical" href="https://kalangu.utachi.website/docs/design/model-conformance/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Kalangu">
 <meta property="og:title" content="Kalangu: checking an agent model before it meets a phone">
-<meta property="og:description" content="Status: draft for review. No code yet. The first step proposed here is checkModel in @kalangu/core, modelled on checkSessionStore. Date: 2026-12-14. Scope: the ">
+<meta property="og:description" content="Status: built as proposed here: checkModel in @kalangu/core (packages/core/src/modelChecks.ts), with the clinic nurses as first subjects in the clinic tests. Th">
 <meta property="og:url" content="https://kalangu.utachi.website/docs/design/model-conformance/">
 <meta property="og:image" content="https://kalangu.utachi.website/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -38,8 +38,10 @@
   <main id="content">
     <article class="doc">
 <h1 id="kalangu-checking-an-agent-model-before-it-meets-a-phone">Kalangu: checking an agent model before it meets a phone</h1>
-<p>Status: <strong>draft for review</strong>. No code yet. The first step proposed here
-is <code>checkModel</code> in <code>@kalangu/core</code>, modelled on <code>checkSessionStore</code>.
+<p>Status: <strong>built</strong> as proposed here: <code>checkModel</code> in <code>@kalangu/core</code>
+(<code>packages/core/src/modelChecks.ts</code>), with the clinic nurses as first
+subjects in the clinic tests. The three questions of section 7 remain
+open for review; answers there change details, not the shape.
 Date: 2026-12-14. Scope: the model contract only. What the agent does
 with a bad answer stays where it is today (the engine&#39;s budgeter and
 deadline handling, covered by engine and example tests).</p>

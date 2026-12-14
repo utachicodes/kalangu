@@ -44,6 +44,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><p><code>checkModel</code> in <code>@kalangu/core</code> (issue #114): a conformance check for
+agent models, modelled on <code>checkSessionStore</code>. It probes a model
+through a caller-supplied invoke function and returns named problems
+for empty or non-string answers, throws, phone-number echoes, and
+(when configured) wrong-language, overlong, and slow answers. Slow
+answers are reported as a trait; deferral stays agent behaviour.
+The clinic&#39;s fast fake nurse passes clean in the clinic tests.</p>
+</li>
 <li><p>Design note for <code>checkModel</code> (issue #114): <code>docs/model-conformance.md</code>
 separates model traits from agent handling and proposes a
 <code>checkSessionStore</code>-style conformance check for agent models.

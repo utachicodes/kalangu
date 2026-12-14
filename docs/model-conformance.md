@@ -1,7 +1,9 @@
 # Kalangu: checking an agent model before it meets a phone
 
-Status: **draft for review**. No code yet. The first step proposed here
-is `checkModel` in `@kalangu/core`, modelled on `checkSessionStore`.
+Status: **built** as proposed here: `checkModel` in `@kalangu/core`
+(`packages/core/src/modelChecks.ts`), with the clinic nurses as first
+subjects in the clinic tests. The three questions of section 7 remain
+open for review; answers there change details, not the shape.
 Date: 2026-12-14. Scope: the model contract only. What the agent does
 with a bad answer stays where it is today (the engine's budgeter and
 deadline handling, covered by engine and example tests).

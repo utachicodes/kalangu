@@ -11,6 +11,7 @@ export { consoleLogger, maskPhone, silentLogger } from "./logger.js";
 export { NotSupportedError, foldForMatch, interpret, renderSms, renderUssd } from "./render.js";
 export { SessionConflictError, freshRecord, memoryStore } from "./session.js";
 export { checkSessionStore } from "./storeChecks.js";
+export { checkModel } from "./modelChecks.js";
 export { ask, choose, confirm, indexSteps, isStep, languageMenu, menu, pay, say } from "./steps.js";
 export { DEFAULT_GIVE_UP_AFTER_MS, DEFAULT_POLL_REPEAT_MS, DEFAULT_POLL_SCHEDULE_MS, MAX_NOTIFY_ATTEMPTS, checkPaymentStore, createPaymentController, createPolicyCheck, fromMinorUnits, isCurrency, maskPhoneForPolicy, isFinalPaymentStatus, memoryPaymentStore, refusalMessage, toMinorUnits, } from "./payments/index.js";
 export { DEFAULT_DETECTION_TIMEOUT_MS, DEFAULT_LANGUAGE_PRIORS, callingCodeOf, orderLanguages } from "./languages.js";

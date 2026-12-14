@@ -73,6 +73,13 @@ export type { ChannelKind, InterpretContext, Interpretation, RenderContext, Rend
 export { SessionConflictError, freshRecord, memoryStore } from "./session.js";
 export { checkSessionStore } from "./storeChecks.js";
 export type { CheckSessionStoreOptions, StoreProblem } from "./storeChecks.js";
+export { checkModel } from "./modelChecks.js";
+export type {
+  CheckModelOptions,
+  LocaleProbe,
+  ModelInvokeInput,
+  ModelProblem,
+} from "./modelChecks.js";
 export type { Json, PayIntent, SessionRecord, SessionSaveOptions, SessionStore } from "./session.js";
 export { ask, choose, confirm, indexSteps, isStep, languageMenu, menu, pay, say } from "./steps.js";
 export type {
