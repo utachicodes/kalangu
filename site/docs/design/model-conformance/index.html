@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalangu: checking an agent model before it meets a phone · Kalangu</title>
+<meta name="description" content="Status: draft for review. No code yet. The first step proposed here is checkModel in @kalangu/core, modelled on checkSessionStore. Date: 2026-12-14. Scope: the ">
+<link rel="canonical" href="https://kalangu.utachi.website/docs/design/model-conformance/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Kalangu">
+<meta property="og:title" content="Kalangu: checking an agent model before it meets a phone">
+<meta property="og:description" content="Status: draft for review. No code yet. The first step proposed here is checkModel in @kalangu/core, modelled on checkSessionStore. Date: 2026-12-14. Scope: the ">
+<meta property="og:url" content="https://kalangu.utachi.website/docs/design/model-conformance/">
+<meta property="og:image" content="https://kalangu.utachi.website/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kalangu: AI agents for every phone. USSD and SMS, keypad phones included. Open source.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><i></i>kalangu</a>
+  <nav class="top-r" aria-label="Site">
+    <!-- Only what the sidebar doesn't already list: no link twice on a page. -->
+    <a href="/components/">Components</a>
+    <a href="https://github.com/utachicodes/kalangu">GitHub</a>
+  </nav>
+</header>
+<div class="layout">
+  <details class="side" open>
+    <summary>Menu</summary>
+    <nav aria-label="Documentation"><div class="group"><p class="group-name">Start here</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/providers/">Providers</a></li></ul></div><div class="group"><p class="group-name">Guides</p><ul><li><a href="/docs/guides/sandbox/">Africa&#39;s Talking sandbox</a></li><li><a href="/docs/guides/translating/">Translating</a></li><li><a href="/docs/guides/detector/">Measuring a detector</a></li><li><a href="/docs/guides/releasing/">Releasing</a></li></ul></div><div class="group"><p class="group-name">Design</p><ul><li><a href="/docs/design/">Core design</a></li><li><a href="/docs/design/payments/">Payments</a></li><li><a href="/docs/design/languages/">Languages</a></li><li><a href="/docs/design/whatsapp/">WhatsApp</a></li><li><a href="/docs/design/first-message/">First message</a></li><li><a href="/docs/design/model-conformance/" aria-current="page">Model conformance</a></li><li><a href="/docs/design/normalization/">Text normalization</a></li><li><a href="/docs/design/prior-art/">Prior art</a></li></ul></div><div class="group"><p class="group-name">Project</p><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap and to-do</a></li><li><a href="/docs/changelog/">Changelog</a></li></ul></div></nav>
+  </details>
+  <main id="content">
+    <article class="doc">
+<h1 id="kalangu-checking-an-agent-model-before-it-meets-a-phone">Kalangu: checking an agent model before it meets a phone</h1>
+<p>Status: <strong>draft for review</strong>. No code yet. The first step proposed here
+is <code>checkModel</code> in <code>@kalangu/core</code>, modelled on <code>checkSessionStore</code>.
+Date: 2026-12-14. Scope: the model contract only. What the agent does
+with a bad answer stays where it is today (the engine&#39;s budgeter and
+deadline handling, covered by engine and example tests).</p>
+<hr>
+<h2 id="1-the-problem">1. The problem<a class="anchor" href="#1-the-problem" aria-label="Link to this section">#</a></h2>
+<p>Kalangu passes any model object through to handlers as <code>ctx.model</code>
+(<code>AgentConfig.model</code> in <code>packages/core/src/agent.ts</code>). Core never calls
+the model itself, so swapping the clinic&#39;s fake nurse for Ollama or
+Gemini can silently break things a caller then discovers on a phone:</p>
+<ul>
+<li>answers that miss the deadline and defer, or never arrive;</li>
+<li>empty or whitespace-only answers shown to the caller;</li>
+<li>answers in a language the caller did not choose;</li>
+<li>answers that echo the caller&#39;s phone number back;</li>
+<li>very long answers that the SMS budgeter must cut.</li>
+</ul>
+<p>Today each example&#39;s tests cover its own model. There is no shared
+contract for what a model must survive, and no shared way to report
+what was wrong. <code>checkSessionStore</code> already solves the same shape of
+problem for stores you write yourself (a database, Redis): it probes
+the store in a test runner and returns a list of problems, empty when
+clean. This note proposes the model equivalent, and settles where the
+line between model and agent falls.</p>
+<h2 id="2-what-exists-today">2. What exists today<a class="anchor" href="#2-what-exists-today" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The model is opaque to core. Handlers call it their own way; the
+clinic&#39;s contract is its own (<code>NurseModel.answer(question, locale)</code>
+in <code>examples/clinic/src/nurse.ts</code>). There is no core <code>Model</code>
+interface to check against, and this note does not add one.</li>
+<li>The agent already handles several bad answers by design: the
+deadline defers a slow handler answer to SMS (&quot;we will text you&quot;),
+and the budgeter paginates or refuses text that does not fit a
+channel instead of cutting it silently (design doc).</li>
+<li>The clinic tests already pin two of those behaviours for its own
+nurses: a slow fake nurse defers to SMS, and the Ollama test expects
+a long answer kept within the SMS cap. Those stay example tests.
+They test the agent with a model, which is their job.</li>
+</ul>
+<h2 id="3-the-line-model-traits-vs-agent-handling">3. The line: model traits vs agent handling<a class="anchor" href="#3-the-line-model-traits-vs-agent-handling" aria-label="Link to this section">#</a></h2>
+<p><code>checkModel</code> reports traits of the model, probed directly. It does not
+drive an agent, a phone, or a channel, and it does not judge whether
+the agent handled a bad answer well: that is already engine and
+example territory, and duplicating it in a checker would test the
+checker more than the model.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Fault</th>
+<th>Whose it is</th>
+<th>Checked where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Empty or whitespace-only answer</td>
+<td>Model</td>
+<td><code>checkModel</code></td>
+</tr>
+<tr>
+<td>Answer is not a string (JavaScript callers)</td>
+<td>Model</td>
+<td><code>checkModel</code></td>
+</tr>
+<tr>
+<td>Call throws or rejects</td>
+<td>Model</td>
+<td><code>checkModel</code>, reported as a problem</td>
+</tr>
+<tr>
+<td>Answer in the wrong language</td>
+<td>Model</td>
+<td><code>checkModel</code>, with caller-declared expectations (section 4)</td>
+</tr>
+<tr>
+<td>Answer echoes the caller&#39;s phone number</td>
+<td>Model</td>
+<td><code>checkModel</code> sentinel probe</td>
+</tr>
+<tr>
+<td>Answer over a caller-set length</td>
+<td>Model (trait)</td>
+<td><code>checkModel</code> length probe</td>
+</tr>
+<tr>
+<td>Answer slower than a caller-set threshold</td>
+<td>Model (trait)</td>
+<td><code>checkModel</code> latency probe</td>
+</tr>
+<tr>
+<td>Long answer cut at a sentence end, within cap</td>
+<td>Agent</td>
+<td>Engine and example tests (existing)</td>
+</tr>
+<tr>
+<td>Slow answer deferred to SMS</td>
+<td>Agent</td>
+<td>Engine and example tests (existing)</td>
+</tr>
+</tbody></table></div>
+<p>A slow model is therefore a reported trait, not a failed agent: the
+finding says so, and the deferral it will trigger is designed
+behaviour. Separating the two is the point of the table.</p>
+<h2 id="4-the-proposed-check">4. The proposed check<a class="anchor" href="#4-the-proposed-check" aria-label="Link to this section">#</a></h2>
+<p>Mirror <code>checkSessionStore</code> (<code>packages/core/src/storeChecks.ts</code>):
+framework-free, fresh subject per call, problems as data, a probe that
+throws becomes a problem rather than aborting the run.</p>
+<pre><code class="language-ts">export interface ModelProblem {
+  /** Which part of the contract. */
+  check: string;
+  /** What the model did instead. */
+  problem: string;
+}
+
+export interface LocaleProbe {
+  /** Locale the answer is expected in, e.g. &quot;fr&quot;. */
+  locale: string;
+  /** A question the model should answer in that locale. */
+  question: string;
+  /** The answer must match, or the probe reports the language fault. */
+  accept: RegExp;
+}
+
+export interface CheckModelOptions {
+  /** Per-language probes. Optional; see &quot;no guessing&quot; below. */
+  locales?: LocaleProbe[];
+  /** Longest acceptable answer, in characters. Optional. */
+  maxAnswerChars?: number;
+  /** Slowest acceptable single answer, in milliseconds. Optional. */
+  slowMs?: number;
+  /** Sentinel number the echo probe watches for. Default: a fake number. */
+  phone?: string;
+}
+
+export async function checkModel&lt;M&gt;(
+  makeModel: () =&gt; M | Promise&lt;M&gt;,
+  invoke: (
+    model: M,
+    input: { question: string; locale: string; phone: string },
+  ) =&gt; Promise&lt;unknown&gt;,
+  options?: CheckModelOptions,
+): Promise&lt;ModelProblem[]&gt;;
+</code></pre>
+<p><code>invoke</code> is the one place that knows how a handler calls this
+particular model (the nurse&#39;s <code>answer(question, locale)</code>, an SDK
+chat call, and so on). Core defines no model interface and learns no
+SDK. <code>makeModel</code> must return a fresh model each time it is called,
+exactly as <code>makeStore</code> must in <code>checkSessionStore</code>, so probes cannot
+share state through the subject.</p>
+<h3 id="probes">Probes<a class="anchor" href="#probes" aria-label="Link to this section">#</a></h3>
+<ol>
+<li><strong>Answers at all.</strong> One ordinary question in the default locale.
+Empty or whitespace-only text, a non-string result, a throw, and a
+rejection each become a named problem.</li>
+<li><strong>Language (only when configured).</strong> One probe per entry in
+<code>options.locales</code>: ask <code>question</code> in <code>locale</code>, the answer must
+match <code>accept</code>. Core does not detect language itself: detection is
+a hint, never a verdict (languages design), so the caller declares
+what a right answer looks like in each language they serve.</li>
+<li><strong>Phone echo.</strong> The sentinel <code>phone</code> is passed in the invoke input
+on every probe. If any answer contains it, that probe reports
+&quot;answer echoes the caller&#39;s phone number&quot;.</li>
+<li><strong>Length (only when configured).</strong> An answer longer than
+<code>maxAnswerChars</code> is reported with its length. Whether a long
+answer is cut well is the agent&#39;s business (section 3), not this
+probe&#39;s.</li>
+<li><strong>Latency (only when configured).</strong> Each invoke is timed. Over
+<code>slowMs</code> becomes a problem whose text names the measured time and
+the threshold, and says the agent will defer such answers to SMS.
+It is a trait report, phrased as one.</li>
+</ol>
+<p>With no options, probes 1 and 3 still run: a model that answers
+nothing, throws, or echoes the phone is broken in any deployment.</p>
+<h2 id="5-what-it-does-not-check">5. What it does not check<a class="anchor" href="#5-what-it-does-not-check" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Whether answers are correct, helpful, or safe. That is the model&#39;s
+job and the developer&#39;s evaluation, not a contract probe.</li>
+<li>Cost, rate limits, streaming, or structured output. No probe here
+needs them, and core stays dependency-free.</li>
+<li>Agent handling of bad answers (section 3). Existing engine and
+clinic tests already cover the deadline and budgeter paths.</li>
+</ul>
+<h2 id="6-test-subjects-and-acceptance">6. Test subjects and acceptance<a class="anchor" href="#6-test-subjects-and-acceptance" aria-label="Link to this section">#</a></h2>
+<p>First subjects are the clinic&#39;s nurses, in its tests:</p>
+<ul>
+<li>The fast fake nurse (<code>fakeNurse({ delayMs: 1 })</code>) passes with no
+findings, including English and French locale probes built on its
+canned Sunday question.</li>
+<li>The slow fake nurse is not a <code>checkModel</code> failure: with a small
+<code>slowMs</code> it produces exactly the latency trait finding, and its
+deferral behaviour remains covered by the existing clinic test.</li>
+</ul>
+<p>Deliberately bad models in core tests, one fault each, each producing
+its named finding and no others:</p>
+<ul>
+<li>an answerer that returns <code>&quot;&quot;</code>;</li>
+<li>an answerer that returns only spaces;</li>
+<li>an answerer that throws;</li>
+<li>an answerer that returns the asker&#39;s phone number in its answer;</li>
+<li>an answerer that answers a French probe in English;</li>
+<li>an answerer slower than a tiny <code>slowMs</code> (trait finding only).</li>
+</ul>
+<p>Acceptance for the implementation step, from issue #114: a
+deliberately bad test model (wrong locale, echoes the number)
+produces specific findings naming each fault, and the fast fake nurse
+passes with no findings.</p>
+<h2 id="7-open-questions-for-review">7. Open questions for review<a class="anchor" href="#7-open-questions-for-review" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Should latency findings live in the same problem list, or should
+<code>checkModel</code> also return trait measurements (per-probe times and
+lengths) beside the problems? This note proposes problems only, to
+stay parallel with <code>checkSessionStore</code>; trait numbers can be added
+later without breaking the shape.</li>
+<li>Should the echo sentinel also cover other personal data passed in
+the prompt (a name, an ID)? That needs a per-agent notion of what
+counts as personal, which core does not have today. Phone only,
+for now.</li>
+<li>Does a guide topic belong with the implementation (a <code>models</code>
+topic next to <code>payments-sandbox</code>), or is the clinic test enough?
+Proposed: implementation and clinic tests first; a guide topic
+only if the check proves useful in the examples.</li>
+</ol>
+<p>Follow-up steps after review: implement <code>checkModel</code> in
+<code>packages/core/src/modelChecks.ts</code> (mirroring <code>storeChecks.ts</code>) with
+the core tests above, export it from <code>@kalangu/core</code>, and add the
+clinic subject tests. No site or guide change is proposed in this
+note beyond registering this page.</p>
+
+    </article>
+    <footer class="foot">
+      <a href="https://github.com/utachicodes/kalangu/blob/main/docs/model-conformance.md">Edit this page on GitHub</a>
+      <span>Generated from <code>docs/model-conformance.md</code></span>
+    </footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><p class="group-name">On this page</p><ul><li><a href="#1-the-problem">1. The problem</a></li><li><a href="#2-what-exists-today">2. What exists today</a></li><li><a href="#3-the-line-model-traits-vs-agent-handling">3. The line: model traits vs agent handling</a></li><li><a href="#4-the-proposed-check">4. The proposed check</a></li><li><a href="#5-what-it-does-not-check">5. What it does not check</a></li><li><a href="#6-test-subjects-and-acceptance">6. Test subjects and acceptance</a></li><li><a href="#7-open-questions-for-review">7. Open questions for review</a></li></ul></nav>
+</div>
+<script>
+// On a phone the menu starts closed, so the page's content comes first. Without
+// JavaScript it simply stays open.
+if (matchMedia("(max-width: 760px)").matches) document.querySelector(".side").open = false;
+</script>
+</body>
+</html>
