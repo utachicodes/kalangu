@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `checkModel` in `@kalangu/core` (issue #114): a conformance check for
+  agent models, modelled on `checkSessionStore`. It probes a model
+  through a caller-supplied invoke function and returns named problems
+  for empty or non-string answers, throws, phone-number echoes, and
+  (when configured) wrong-language, overlong, and slow answers. Slow
+  answers are reported as a trait; deferral stays agent behaviour.
+  The clinic's fast fake nurse passes clean in the clinic tests.
 - Design note for `checkModel` (issue #114): `docs/model-conformance.md`
   separates model traits from agent handling and proposes a
   `checkSessionStore`-style conformance check for agent models.
