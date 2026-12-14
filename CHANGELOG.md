@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Design note for a per-conversation cost ledger (issue #116):
+  `docs/cost-ledger-design.md` proposes segment, deferred-send, turn
+  and model-call accounting on the session record, with optional
+  conversation caps that end politely instead of cutting text.
+  Draft for review, no code yet.
 - `checkModel` in `@kalangu/core` (issue #114): a conformance check for
   agent models, modelled on `checkSessionStore`. It probes a model
   through a caller-supplied invoke function and returns named problems

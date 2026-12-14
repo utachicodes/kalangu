@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalangu: a per-conversation cost ledger with optional caps · Kalangu</title>
+<meta name="description" content="Status: draft for review. No code yet. This note answers the four questions in issue #116 and proposes the smallest design that satisfies its acceptance criteri">
+<link rel="canonical" href="https://kalangu.utachi.website/docs/design/cost-ledger/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Kalangu">
+<meta property="og:title" content="Kalangu: a per-conversation cost ledger with optional caps">
+<meta property="og:description" content="Status: draft for review. No code yet. This note answers the four questions in issue #116 and proposes the smallest design that satisfies its acceptance criteri">
+<meta property="og:url" content="https://kalangu.utachi.website/docs/design/cost-ledger/">
+<meta property="og:image" content="https://kalangu.utachi.website/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kalangu: AI agents for every phone. USSD and SMS, keypad phones included. Open source.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><i></i>kalangu</a>
+  <nav class="top-r" aria-label="Site">
+    <!-- Only what the sidebar doesn't already list: no link twice on a page. -->
+    <a href="/components/">Components</a>
+    <a href="https://github.com/utachicodes/kalangu">GitHub</a>
+  </nav>
+</header>
+<div class="layout">
+  <details class="side" open>
+    <summary>Menu</summary>
+    <nav aria-label="Documentation"><div class="group"><p class="group-name">Start here</p><ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quick-start/">Quick start</a></li><li><a href="/docs/agents/">Agents</a></li><li><a href="/docs/providers/">Providers</a></li></ul></div><div class="group"><p class="group-name">Guides</p><ul><li><a href="/docs/guides/sandbox/">Africa&#39;s Talking sandbox</a></li><li><a href="/docs/guides/translating/">Translating</a></li><li><a href="/docs/guides/detector/">Measuring a detector</a></li><li><a href="/docs/guides/releasing/">Releasing</a></li></ul></div><div class="group"><p class="group-name">Design</p><ul><li><a href="/docs/design/">Core design</a></li><li><a href="/docs/design/payments/">Payments</a></li><li><a href="/docs/design/languages/">Languages</a></li><li><a href="/docs/design/whatsapp/">WhatsApp</a></li><li><a href="/docs/design/first-message/">First message</a></li><li><a href="/docs/design/model-conformance/">Model conformance</a></li><li><a href="/docs/design/cost-ledger/" aria-current="page">Cost ledger</a></li><li><a href="/docs/design/normalization/">Text normalization</a></li><li><a href="/docs/design/prior-art/">Prior art</a></li></ul></div><div class="group"><p class="group-name">Project</p><ul><li><a href="/contributing/">Contributing</a></li><li><a href="/security/">Security</a></li><li><a href="/docs/roadmap/">Roadmap and to-do</a></li><li><a href="/docs/changelog/">Changelog</a></li></ul></div></nav>
+  </details>
+  <main id="content">
+    <article class="doc">
+<h1 id="kalangu-a-per-conversation-cost-ledger-with-optional-caps">Kalangu: a per-conversation cost ledger with optional caps</h1>
+<p>Status: <strong>draft for review</strong>. No code yet. This note answers the four
+questions in issue #116 and proposes the smallest design that satisfies
+its acceptance criteria.
+Date: 2026-12-14. Scope: SMS segment accounting, deferred sends, turn
+and model-call counting. USSD session-time billing is out of scope
+(it is gateway-specific; section 5).</p>
+<hr>
+<h2 id="1-the-problem">1. The problem<a class="anchor" href="#1-the-problem" aria-label="Link to this section">#</a></h2>
+<p>SMS segments and model calls cost real money, and a runaway
+conversation can burn a deployment&#39;s budget silently: menu pagination
+loops, repeated deferral SMS, a model called on every turn. The
+simulator terminal already shows each incoming SMS with its segment
+count (<code>formatSms</code> in <code>@kalangu/sim</code>), but the agent keeps no
+per-conversation accounting and offers no way to cap it. For a clinic
+or commune deployment paying per segment, cost is an operational
+limit, not a cosmetic metric.</p>
+<h2 id="2-what-exists-today">2. What exists today<a class="anchor" href="#2-what-exists-today" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Every SMS the agent sends goes through the SMS channel rendering
+path, where <code>smsLength</code> already computes encoding, units, and
+segment count (<code>packages/core/src/budget/sms.ts</code>). Counting segments
+at send time needs no new measurement code.</li>
+<li>Deferred answers are sent after the live turn ends, by loading the
+session record for the phone (<code>SessionRecord.deferred</code> in
+<code>packages/core/src/session.ts</code>). The record therefore outlives the
+conversation&#39;s final screen, which is exactly where a ledger must
+live to count deferred sends.</li>
+<li>Core never calls the model. Handlers call <code>ctx.model</code> themselves
+(<code>TurnContext</code> in <code>packages/core/src/steps.ts</code>), so core cannot
+count model calls or time them without handler cooperation.</li>
+<li><code>Outcome</code> (<code>packages/core/src/channel.ts</code>) is the per-turn result
+adapters already receive. It is the natural place to expose a
+running total without a new API surface.</li>
+</ul>
+<h2 id="3-decisions-proposed">3. Decisions proposed<a class="anchor" href="#3-decisions-proposed" aria-label="Link to this section">#</a></h2>
+<h3 id="31-where-the-ledger-lives-the-session-record">3.1 Where the ledger lives: the session record<a class="anchor" href="#31-where-the-ledger-lives-the-session-record" aria-label="Link to this section">#</a></h3>
+<p>Add an optional <code>cost</code> field to <code>SessionRecord</code>: plain counters, no
+text, no new personal data.</p>
+<pre><code class="language-ts">export interface CostLedger {
+  /** SMS messages sent to this phone in this conversation. */
+  smsSent: number;
+  /** Segments sent in GSM-7 encoding. */
+  segmentsGsm7: number;
+  /** Segments sent in UCS-2 encoding. */
+  segmentsUcs2: number;
+  /** Deferred SMS answers sent after the live turn ended. */
+  deferredSent: number;
+  /** Handler invocations by the engine. */
+  handlerCalls: number;
+  /** Total handler time, milliseconds. */
+  handlerMs: number;
+  /** Model calls reported through `ctx.modelCall` (section 3.3). */
+  modelCalls: number;
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Absent on records written before this feature; treated as all-zero
+on load and written back on the next save (the same pattern as
+<code>languageChosen</code>). <code>checkSessionStore</code> gains one round-trip
+expectation for the field when it lands.</li>
+<li>Reset when a new conversation starts (a dial after the previous one
+ended, or a first SMS with nothing waiting), not on hang-up-and-
+redial resume within the resume window: a resumed conversation is
+the same conversation.</li>
+<li>Deferred sends count when they are sent, against the conversation
+that produced them, before any reset can happen (the reset only
+happens at the next conversation start).</li>
+</ul>
+<h3 id="32-counting-points-only-what-core-sends-or-runs">3.2 Counting points: only what core sends or runs<a class="anchor" href="#32-counting-points-only-what-core-sends-or-runs" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Segments and SMS count:</strong> counted in the SMS send path, using
+<code>smsLength</code> on the exact text sent, split by encoding. One count
+per send, including deferred sends.</li>
+<li><strong>Handler calls and time:</strong> counted by the engine per turn
+invocation, timed around the handler call. This is the honest
+proxy core can measure without handler cooperation.</li>
+<li><strong>Model calls:</strong> only through the opt-in wrapper in section 3.3.
+A handler that calls <code>ctx.model</code> directly is not counted, and the
+docs must say so plainly. Pretending otherwise would make the
+ledger a fiction for exactly the newest deployments.</li>
+</ul>
+<h3 id="33-model-calls-an-opt-in-wrapper-on-the-context">3.3 Model calls: an opt-in wrapper on the context<a class="anchor" href="#33-model-calls-an-opt-in-wrapper-on-the-context" aria-label="Link to this section">#</a></h3>
+<p><code>TurnContext</code> gains one method:</p>
+<pre><code class="language-ts">/** Runs a model call, counting and timing it in the cost ledger. */
+modelCall&lt;T&gt;(run: () =&gt; Promise&lt;T&gt;): Promise&lt;T&gt;;
+</code></pre>
+<p>It increments <code>modelCalls</code> before running, measures duration into
+<code>handlerMs</code> only if that is what we decide handler time means (see
+open question 2), rethrows errors unchanged, and enforces the model
+cap from section 3.4 by throwing a <code>CostCapError</code> the engine turns
+into the cap screen. Handlers that already have a model client call
+it as <code>await ctx.modelCall(() =&gt; nurse.answer(q, locale))</code>.</p>
+<h3 id="34-caps-per-conversation-opt-in-never-a-silent-cut">3.4 Caps: per conversation, opt-in, never a silent cut<a class="anchor" href="#34-caps-per-conversation-opt-in-never-a-silent-cut" aria-label="Link to this section">#</a></h3>
+<p>New agent config, both optional, no defaults (uncapped unless set):</p>
+<pre><code class="language-ts">cost?: {
+  maxSegmentsPerConversation?: number;
+  maxModelCallsPerConversation?: number;
+};
+</code></pre>
+<p>Enforcement, per the existing budgeter rule that text is never cut
+silently:</p>
+<ul>
+<li><strong>Segment cap, checked before every SMS send</strong> (live or deferred).
+If the message would exceed the cap, the whole message is withheld
+(never truncated). On a live turn, the caller instead receives the
+cap screen (section 3.5) if at least one segment of allowance
+remains; if none remains, nothing more is sent and the turn ends.
+A deferred answer withheld by the cap is dropped and logged as a
+warning with the masked phone; the user already holds the deferral
+screen, and no partial answer is ever sent.</li>
+<li><strong>Model cap, checked in <code>ctx.modelCall</code> before invoking.</strong> At the
+cap, the wrapper throws <code>CostCapError</code>; the engine catches it at
+turn level and shows the cap screen as a final turn. A handler
+using <code>ctx.model</code> directly bypasses the cap (section 3.2), which
+the docs state rather than hide.</li>
+</ul>
+<h3 id="35-what-the-user-sees-at-the-cap">3.5 What the user sees at the cap<a class="anchor" href="#35-what-the-user-sees-at-the-cap" aria-label="Link to this section">#</a></h3>
+<p>One new built-in message key, <code>cost.capReached</code>, ending the
+conversation as a final screen, for example: &quot;This conversation has
+reached its message limit. Please dial again later or visit the
+clinic.&quot; It goes through the locale catalog like every other built-in
+string (en and fr built in; the locale check gates completeness).
+The turn ends (<code>end: true</code>); the record keeps its ledger until the
+next conversation resets it, so support can still read the totals.</p>
+<h3 id="36-exposure">3.6 Exposure<a class="anchor" href="#36-exposure" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>Outcome</code> gains an optional <code>cost</code> field carrying the ledger
+snapshot after the turn. Additive: adapters that ignore it are
+unaffected.</li>
+<li>The logger gets the counters as structured fields on turn
+completion, counts only, consistent with masked-phone logging.</li>
+<li>The simulator terminal prints one summary line at conversation end
+(next to the per-SMS segment display it already has), for example:
+&quot;Conversation cost: 2 SMS, 3 segments (1 GSM-7, 2 UCS-2), 1 deferred&quot;.</li>
+</ul>
+<h2 id="4-acceptance-mapping-issue-116">4. Acceptance mapping (issue #116)<a class="anchor" href="#4-acceptance-mapping-issue-116" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>&quot;A clinic conversation reports its segment total and encoding in
+the simulator&quot;: covered by the terminal summary line plus
+<code>Outcome.cost</code>, tested with a clinic conversation that defers.</li>
+<li>&quot;A conversation that exceeds a configured segment cap ends with the
+designed screen and sends no further segments&quot;: covered by the
+cap screen rule in 3.4 and 3.5, tested by looping a clinic menu to
+the cap and asserting the final screen and the simulator inbox.</li>
+</ul>
+<h2 id="5-non-goals">5. Non-goals<a class="anchor" href="#5-non-goals" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Currency conversion. Segments are not money everywhere; the ledger
+reports segments, SMS, and calls, and pricing stays with the
+deployment&#39;s gateway bill.</li>
+<li>USSD session-time billing and per-turn caps. Turns and handler time
+are recorded, which is the data a future per-turn cap would need.</li>
+<li>Counting model calls made outside <code>ctx.modelCall</code> (section 3.2).</li>
+</ul>
+<h2 id="6-implementation-sketch-after-review">6. Implementation sketch (after review)<a class="anchor" href="#6-implementation-sketch-after-review" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><code>cost</code> field on <code>SessionRecord</code> plus zero-fill on load; session
+tests and one <code>checkSessionStore</code> expectation.</li>
+<li>Counting in the SMS send path and around handler invocation;
+deferred-send counting where deferred answers are sent.</li>
+<li><code>ctx.modelCall</code> wrapper and <code>CostCapError</code>; cap checks in the SMS
+path and the wrapper; <code>cost.capReached</code> catalog key (en, fr).</li>
+<li><code>Outcome.cost</code>, logger fields, simulator summary line.</li>
+<li>Clinic tests for the two acceptance cases; CHANGELOG entry;
+guide topic only if the ledger proves used in examples.</li>
+</ol>
+<h2 id="7-open-questions-for-review">7. Open questions for review<a class="anchor" href="#7-open-questions-for-review" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Notice semantics: should the cap screen be allowed to exceed the
+segment cap by its own segments, so the user always gets an
+explicit ending? This note proposes no: if no allowance remains,
+nothing is sent, only logged. Reviewers may prefer the explicit
+ending over the hard cap.</li>
+<li>Does <code>handlerMs</code> include time inside <code>ctx.modelCall</code>, or are
+handler time and model time separate counters? This note counts
+handler invocation time as measured by the engine (which includes
+model time inside it) and keeps <code>modelCalls</code> as a count only.</li>
+<li>Reset semantics on the resume window: is a redial after hang-up
+but inside <code>resumeWindowMs</code> the same conversation for cost
+purposes (proposed: yes), even though the user may experience it
+as starting over?</li>
+</ol>
+
+    </article>
+    <footer class="foot">
+      <a href="https://github.com/utachicodes/kalangu/blob/main/docs/cost-ledger-design.md">Edit this page on GitHub</a>
+      <span>Generated from <code>docs/cost-ledger-design.md</code></span>
+    </footer>
+  </main>
+  <nav class="toc" aria-label="On this page"><p class="group-name">On this page</p><ul><li><a href="#1-the-problem">1. The problem</a></li><li><a href="#2-what-exists-today">2. What exists today</a></li><li><a href="#3-decisions-proposed">3. Decisions proposed</a></li><li><a href="#4-acceptance-mapping-issue-116">4. Acceptance mapping (issue #116)</a></li><li><a href="#5-non-goals">5. Non-goals</a></li><li><a href="#6-implementation-sketch-after-review">6. Implementation sketch (after review)</a></li><li><a href="#7-open-questions-for-review">7. Open questions for review</a></li></ul></nav>
+</div>
+<script>
+// On a phone the menu starts closed, so the page's content comes first. Without
+// JavaScript it simply stays open.
+if (matchMedia("(max-width: 760px)").matches) document.querySelector(".side").open = false;
+</script>
+</body>
+</html>
