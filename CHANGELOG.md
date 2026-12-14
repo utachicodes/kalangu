@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Design note for `checkModel` (issue #114): `docs/model-conformance.md`
+  separates model traits from agent handling and proposes a
+  `checkSessionStore`-style conformance check for agent models.
+  Draft for review, no code yet.
 - Transcript snapshots in the simulator (issue #113, first step):
   `recordTranscript(phone, actions)` plays dial, press, SMS and hang-up
   steps on a `SimPhone` and formats the exact screens and incoming SMS
