@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Transcript snapshots in the simulator (issue #113, first step):
+  `recordTranscript(phone, actions)` plays dial, press, SMS and hang-up
+  steps on a `SimPhone` and formats the exact screens and incoming SMS
+  as plain text, with each SMS line carrying its encoding and segment
+  count. `assertTranscriptSnapshot(name, text, { dir })` compares against
+  a golden `<name>.txt` file and fails with a readable line diff;
+  `KALANGU_UPDATE_SNAPSHOTS=1` rewrites goldens for review. The clinic
+  example records its English and French deferral conversations.
 - CI: auto-tag the package version on `main` after full checks and run the
   release checks before npm publish (tag push or manual dispatch).
 - Simulated provider callbacks for payments rehearsal (issue #118): the
