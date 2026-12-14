@@ -1,0 +1,19 @@
+$ dial *384*1#
+Clinic line
+1. Opening hours
+2. Ask a nurse
+3. Language
+$ press 3
+Language
+1. English
+2. Francais
+$ press 2
+Ligne de la clinique
+1. Horaires
+2. Question a une infirmiere
+3. Langue
+$ press 2
+Tapez votre question
+$ press Ouvert le dimanche ?
+Nous traitons votre question. Vous recevrez un SMS sous peu. [END]
+✉ SMS from CLINIC (2 segments, UCS-2 because of ô): La clinique est fermée le dimanche. En cas d'urgence, allez à l'hôpital de district.

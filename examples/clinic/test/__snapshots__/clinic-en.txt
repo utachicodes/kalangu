@@ -1,0 +1,10 @@
+$ dial *384*1#
+Clinic line
+1. Opening hours
+2. Ask a nurse
+3. Language
+$ press 2
+Type your question
+$ press Is the clinic open on Sunday?
+We are working on your question. You will receive an SMS shortly. [END]
+✉ SMS from CLINIC (1 segment): The clinic is closed on Sundays. For emergencies, go to the district hospital.
