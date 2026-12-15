@@ -4,7 +4,7 @@
  * French | Wolof draft | correction, for a Wolof speaker to review in any
  * spreadsheet. A test fails when the file is out of date.
  *
- *   pnpm --filter @kalangu/example-ndiedieng build && pnpm --filter @kalangu/example-ndiedieng wolof:sheet
+ *   bun run --cwd examples/ndiedieng build && bun run --cwd examples/ndiedieng wolof:sheet
  */
 
 import { writeFile } from "node:fs/promises";

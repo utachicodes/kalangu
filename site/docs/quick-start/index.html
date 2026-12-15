@@ -41,15 +41,15 @@
 <p>Kalangu builds AI agents that work on any phone, keypad phones included, over
 USSD and SMS. This page gets you from nothing to an agent you can talk to in
 a few minutes, with no account and no API key.</p>
-<p>You need Node 20 or later, and pnpm. No pnpm, or on Windows and unsure?
-Run <code>node scripts/setup.mjs</code> in the cloned folder instead of <code>pnpm install</code>:
+<p>You need Node 20 or later, and Bun. No Bun, or on Windows and unsure?
+Run <code>node scripts/setup.mjs</code> in the cloned folder instead of <code>bun install</code>:
 it needs nothing but Node.</p>
 <h2 id="1-see-it-work">1. See it work<a class="anchor" href="#1-see-it-work" aria-label="Link to this section">#</a></h2>
 <p>Clone the repository and run the demo:</p>
 <pre><code class="language-sh">git clone https://github.com/utachicodes/kalangu.git
 cd kalangu
-pnpm install
-pnpm demo
+bun install
+bun run demo
 </code></pre>
 <p>A keypad phone appears in your terminal. Dial <code>*384*1#</code>, choose <code>2</code>, and ask
 a question. The example&#39;s fake nurse takes 6 seconds and the deadline is 4,
@@ -59,7 +59,7 @@ the agent, <code>q</code> quits.</p>
 <p><strong>With a real model.</strong> Install <a href="https://ollama.com" rel="noopener">Ollama</a>, pull a model and
 run the demo with it:</p>
 <pre><code class="language-sh">ollama pull llama3.2
-OLLAMA_MODEL=llama3.2 pnpm demo
+OLLAMA_MODEL=llama3.2 bun run demo
 </code></pre>
 <p>Ask anything now; a local model usually takes more than 4 seconds, so most
 answers come by SMS. If Ollama runs on another machine, set <code>OLLAMA_HOST</code>
@@ -69,7 +69,7 @@ too, for example <code>OLLAMA_HOST=192.168.1.20:11434</code>.</p>
 <code>AIza</code>). Export it in your shell without typing it on the command line, so
 it stays out of your history:</p>
 <pre><code class="language-sh">read -s GEMINI_API_KEY &amp;&amp; export GEMINI_API_KEY   # paste the key; nothing is shown
-GEMINI_MODEL=gemini-3.5-flash-lite pnpm demo
+GEMINI_MODEL=gemini-3.5-flash-lite bun run demo
 </code></pre>
 <p>Only the question and the nurse&#39;s instructions go to Google, never the
 caller&#39;s number. Never paste the key into a chat, an issue or a file in the

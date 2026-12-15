@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Bun replaces pnpm as the package manager: `bun.lock` replaces
+  `pnpm-lock.yaml`, workspaces move into `package.json`, and root
+  scripts run each package's build, test, and typecheck in
+  dependency order via `bun run --cwd`. `scripts/setup.mjs`
+  installs the pinned Bun when missing. Packing uses
+  `bun pm pack` (which rewrites `workspace:*`), and the release
+  workflow publishes the packed tarballs with npm for provenance.
 - Design note for a per-conversation cost ledger (issue #116):
   `docs/cost-ledger-design.md` proposes segment, deferred-send, turn
   and model-call accounting on the session record, with optional

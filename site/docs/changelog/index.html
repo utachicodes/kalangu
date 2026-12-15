@@ -44,6 +44,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><p>Bun replaces pnpm as the package manager: <code>bun.lock</code> replaces
+<code>pnpm-lock.yaml</code>, workspaces move into <code>package.json</code>, and root
+scripts run each package&#39;s build, test, and typecheck in
+dependency order via <code>bun run --cwd</code>. <code>scripts/setup.mjs</code>
+installs the pinned Bun when missing. Packing uses
+<code>bun pm pack</code> (which rewrites <code>workspace:*</code>), and the release
+workflow publishes the packed tarballs with npm for provenance.</p>
+</li>
 <li><p>Design note for a per-conversation cost ledger (issue #116):
 <code>docs/cost-ledger-design.md</code> proposes segment, deferred-send, turn
 and model-call accounting on the session record, with optional

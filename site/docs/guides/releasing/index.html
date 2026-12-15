@@ -76,7 +76,7 @@ tags after approving (step 6) rather than assuming.</p>
 date.</p>
 </li>
 <li><p>Merge to <code>main</code> and wait for CI to pass. CI already packs the four
-packages and runs them from an empty project (<code>pnpm pack:check</code>), so a
+packages and runs them from an empty project (<code>bun run pack:check</code>), so a
 file missing from the tarball or a broken <code>bin</code> shows there, not after
 publishing.</p>
 </li>
@@ -90,7 +90,7 @@ versions stands: <code>npm stage list</code> for staged ones, and
 <code>npm view @kalangu/&lt;name&gt;@&lt;version&gt; version</code> for each package, which
 prints the version only if it is live. Then, once the cause is fixed:
 approve or reject what is staged, and run the workflow again for the
-rest. <code>pnpm -r publish</code> skips versions already in the registry, but a
+rest. <code>npm publish</code> on a tarball refuses versions already in the registry, but a
 version that is staged and not yet approved is not in the registry, so
 settle the staged ones first or the rerun may try to stage them twice
 (this has not happened yet; check the run&#39;s log for what it published).</p>
@@ -141,8 +141,8 @@ placeholder. After approving, run <code>npm view @kalangu/core dist-tags</code> 
 decide deliberately what <code>latest</code> should be (<code>npm dist-tag add @kalangu/core@&lt;version&gt; latest</code> sets it). Only the first release of a new
 package has this placeholder.</p>
 <h2 id="checking-a-package-locally">Checking a package locally<a class="anchor" href="#checking-a-package-locally" aria-label="Link to this section">#</a></h2>
-<pre><code class="language-sh">pnpm build
-cd packages/core &amp;&amp; pnpm pack --dry-run   # lists exactly what would ship
+<pre><code class="language-sh">bun run build
+cd packages/core &amp;&amp; bun pm pack --dry-run   # lists exactly what would ship
 </code></pre>
 <p>Each package ships <code>dist/</code>, <code>src/</code> (for source maps), its README and the
 LICENSE. <code>workspace:*</code> dependencies are rewritten to the real version when
@@ -186,7 +186,7 @@ four and a half minutes after approval), <code>0.1.0-alpha.8</code> (the simulat
 explains a number typed where a dial code was expected) and
 <code>0.1.0-alpha.9</code> (store contract checks, SMS costs in the simulator, and
 its types no longer need <code>@types/node</code>; the first release checked by
-<code>pnpm pack:check</code> before publishing).</li>
+<code>bun run pack:check</code> before publishing).</li>
 <li>24 Nov 2026: <code>0.1.0-alpha.10</code>, <code>latest</code> (Mali&#39;s default language order
 is French, then Bambara; npm homepages point to the website). All four
 downloaded as soon as they were approved.</li>

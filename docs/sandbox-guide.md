@@ -30,7 +30,7 @@ verify-first checklist in [TODO.md](../TODO.md).
 
 ## What you need
 
-- Node 20 or later and pnpm (the same as for `pnpm demo`).
+- Node 20 or later and Bun (the same as for `bun run demo`).
 - A free Africa's Talking account.
 - A way to give your machine a public HTTPS address, such as ngrok or
   Cloudflare Tunnel. Africa's Talking cannot reach `localhost`.
@@ -61,15 +61,15 @@ read -s AT_API_KEY && export AT_API_KEY   # type or paste the key; nothing is sh
 From the repository root:
 
 ```sh
-pnpm install
-pnpm build
+bun install
+bun run build
 ```
 
 ## 4. Start the example server
 
 ```sh
 AT_USERNAME=sandbox AT_SANDBOX=1 PORT=3000 \
-  pnpm --filter @kalangu/example-clinic start
+  bun run --cwd examples/clinic start
 ```
 
 It prints `Clinic agent listening on http://localhost:3000 (sandbox)`. It
@@ -118,7 +118,7 @@ service code" warnings (it accepts other codes; it only warns):
 
 ```sh
 USSD_CODE='*384*1234#' AT_USERNAME=sandbox AT_SANDBOX=1 PORT=3000 \
-  pnpm --filter @kalangu/example-clinic start
+  bun run --cwd examples/clinic start
 ```
 
 If the dashboard offers a session-end notification URL, point it at

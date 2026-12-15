@@ -4,8 +4,8 @@ Kalangu builds AI agents that work on any phone, keypad phones included, over
 USSD and SMS. This page gets you from nothing to an agent you can talk to in
 a few minutes, with no account and no API key.
 
-You need Node 20 or later, and pnpm. No pnpm, or on Windows and unsure?
-Run `node scripts/setup.mjs` in the cloned folder instead of `pnpm install`:
+You need Node 20 or later, and Bun. No Bun, or on Windows and unsure?
+Run `node scripts/setup.mjs` in the cloned folder instead of `bun install`:
 it needs nothing but Node.
 
 ## 1. See it work
@@ -15,8 +15,8 @@ Clone the repository and run the demo:
 ```sh
 git clone https://github.com/utachicodes/kalangu.git
 cd kalangu
-pnpm install
-pnpm demo
+bun install
+bun run demo
 ```
 
 A keypad phone appears in your terminal. Dial `*384*1#`, choose `2`, and ask
@@ -30,7 +30,7 @@ run the demo with it:
 
 ```sh
 ollama pull llama3.2
-OLLAMA_MODEL=llama3.2 pnpm demo
+OLLAMA_MODEL=llama3.2 bun run demo
 ```
 
 Ask anything now; a local model usually takes more than 4 seconds, so most
@@ -44,7 +44,7 @@ it stays out of your history:
 
 ```sh
 read -s GEMINI_API_KEY && export GEMINI_API_KEY   # paste the key; nothing is shown
-GEMINI_MODEL=gemini-3.5-flash-lite pnpm demo
+GEMINI_MODEL=gemini-3.5-flash-lite bun run demo
 ```
 
 Only the question and the nurse's instructions go to Google, never the

@@ -59,8 +59,8 @@ for that over workarounds.</li>
 <p>The documentation on the website (<code>/docs/</code> and <code>/contributing/</code>) is generated
 from the markdown in this repository: <code>docs/*.md</code>, <code>CONTRIBUTING.md</code>,
 <code>RELEASING.md</code>, <code>TODO.md</code> and <code>CHANGELOG.md</code>. Edit the markdown, never the
-generated HTML under <code>site/</code>, then run <code>pnpm site:build</code> and commit both. CI
-runs <code>pnpm site:check</code>, which fails if the pages are out of date or if a link
+generated HTML under <code>site/</code>, then run <code>bun run site:build</code> and commit both. CI
+runs <code>bun run site:check</code>, which fails if the pages are out of date or if a link
 points to a page or heading that does not exist. The list of pages and the
 sidebar are in <code>scripts/build-site.mjs</code>.</p>
 <p>The quick start is also run: <code>scripts/docs-snippets.test.mjs</code> writes out
@@ -82,9 +82,8 @@ then open a new terminal. Elsewhere: <a href="https://nodejs.org" rel="noopener"
 cd kalangu
 node scripts/setup.mjs
 </code></pre>
-<p>The script checks Node, installs every package with the pnpm version the
-repository pins (through <code>npx</code> if pnpm isn&#39;t installed, and it tells you
-how to install it for good: <code>npm install -g pnpm@12.6.0</code>), and builds. Run
+<p>The script checks Node, installs the pinned Bun version from bun.sh when
+it is missing, installs every package from the lockfile, and builds. Run
 it again any time: when nothing changed it says so at once.</p>
 </li>
 <li><p><strong>In VS Code,</strong> open the <code>kalangu</code> folder:</p>
@@ -106,8 +105,8 @@ compare generated files byte for byte, so don&#39;t change Git&#39;s settings to
 check files out with CRLF.</p>
 <h2 id="working-on-the-code">Working on the code<a class="anchor" href="#working-on-the-code" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><code>pnpm test</code>, <code>pnpm typecheck</code> and <code>pnpm build</code> at the root (or the VS Code
-tasks). <code>pnpm demo</code> runs the example on the simulator.</li>
+<li><code>bun run test</code>, <code>bun run typecheck</code> and <code>bun run build</code> at the root (or the VS Code
+tasks). <code>bun run demo</code> runs the example on the simulator.</li>
 <li>Build order and test priorities are in <code>docs/design.md</code> §10 and §13.
 <code>@kalangu/core</code> must keep <strong>zero runtime dependencies</strong> and must never
 import a model SDK or a gateway SDK.</li>

@@ -27,7 +27,7 @@ operators, real costs) is not done.
 
 | Start here | What it is |
 |---|---|
-| `pnpm install && pnpm demo` | The clinic agent on a simulated keypad phone; no account or API key |
+| `bun install && bun run demo` | The clinic agent on a simulated keypad phone; no account or API key |
 | [kalangu.utachi.website/ndiedieng](https://kalangu.utachi.website/ndiedieng/) | A full example running in your browser: a commune's village alerts by USSD, SMS and voice, a town-hall dashboard and a voice assistant ([below](#a-real-use-case-ndiédieng)) |
 | [docs/design.md](docs/design.md) | The v0.1 design: package layout, public API, turn types, sessions & deferral, the budgeter, Africa's Talking adapters, the simulator, the test plan |
 | [docs/payments-design.md](docs/payments-design.md) | The 0.2 payments design (pawaPay deposits): engine built against a fake provider; the pawaPay adapter waits for a sandbox account and its terms |
@@ -41,7 +41,7 @@ operators, real costs) is not done.
 | `@kalangu/ussd` | Africa's Talking USSD callbacks |
 | `@kalangu/sms` | Africa's Talking SMS: send, incoming messages, delivery reports |
 | `@kalangu/sim` | Terminal keypad-phone simulator, and a scriptable phone for tests |
-| `examples/clinic` | The example agent behind `pnpm demo` |
+| `examples/clinic` | The example agent behind `bun run demo` |
 | `examples/ndiedieng` | A prototype for a commune in Senegal: village chiefs report breakdowns, births and deaths by USSD, SMS or voice; the town hall tracks them and asks questions of its records (in French, fictitious data). [Try it online](https://kalangu.utachi.website/ndiedieng/) |
 
 ## The problem
@@ -88,7 +88,7 @@ spelling on USSD) is designed in
 matching typed answers regardless of accents, is built. The full list of what
 is done and what is next is in [TODO.md](TODO.md).
 
-The v0.1 goal: someone clones the repo, runs `pnpm install && pnpm demo`, and
+The v0.1 goal: someone clones the repo, runs `bun install && bun run demo`, and
 within ten minutes has dialed a code on a simulated keypad phone, asked a
 question, seen the "we'll text you" screen, and received the answer as a
 simulated SMS — with no API key and no gateway account.
@@ -108,11 +108,11 @@ simulated SMS — with no API key and no gateway account.
 ## Try it
 
 ```sh
-pnpm install
-pnpm demo
+bun install
+bun run demo
 ```
 
-No pnpm yet, or setting up to contribute (Windows included)? Run
+No Bun yet, or setting up to contribute (Windows included)? Run
 `node scripts/setup.mjs` instead: it installs and builds with nothing but
 Node. [CONTRIBUTING.md](CONTRIBUTING.md#setting-up) has the full setup,
 VS Code included.
@@ -123,10 +123,10 @@ come by SMS, and a couple of seconds later it does. `x` hangs up mid-session
 (dial again to resume), `sms <text>` texts the agent, `q` quits.
 
 To have a real model answer instead, run a local [Ollama](https://ollama.com)
-model: `ollama pull llama3.2`, then `OLLAMA_MODEL=llama3.2 pnpm demo`
+model: `ollama pull llama3.2`, then `OLLAMA_MODEL=llama3.2 bun run demo`
 (`OLLAMA_HOST` if it is not on this machine). Or use Gemini: with your
 `GEMINI_API_KEY` exported in the shell, `GEMINI_MODEL=gemini-3.5-flash-lite
-pnpm demo`. See [examples/clinic/src/ollama.ts](examples/clinic/src/ollama.ts)
+bun run demo`. See [examples/clinic/src/ollama.ts](examples/clinic/src/ollama.ts)
 and [gemini.ts](examples/clinic/src/gemini.ts).
 
 To run the same example against Africa's Talking's real gateway, in their
@@ -134,7 +134,7 @@ free sandbox with their phone simulator, follow
 [docs/sandbox-guide.md](docs/sandbox-guide.md).
 
 The packages run on Node 20 or later; the test suite needs Node 22.12 or
-later. Requires pnpm. See [CONTRIBUTING.md](CONTRIBUTING.md).
+later. Requires Bun. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## A real use case: Ndiédieng
 
@@ -179,9 +179,9 @@ Africa's Talking's real USSD and SMS callbacks can reach it. The data (58
 villages, 200 pieces of equipment, 499 records) is generated and fictitious.
 
 ```sh
-pnpm install && pnpm build
-pnpm --filter @kalangu/example-ndiedieng build:web   # the page, into site/ndiedieng
-pnpm --filter @kalangu/example-ndiedieng start       # http://localhost:3000
+bun install && bun run build
+bun run --cwd examples/ndiedieng build:web   # the page, into site/ndiedieng
+bun run --cwd examples/ndiedieng start       # http://localhost:3000
 ```
 
 The pieces we could not find elsewhere while building it are on the

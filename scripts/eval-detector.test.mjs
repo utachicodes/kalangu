@@ -1,4 +1,4 @@
-// Run with: node --test "scripts/**/*.test.mjs"   (the --ascii test needs `pnpm build` first)
+// Run with: node --test "scripts/**/*.test.mjs"   (the --ascii test needs `bun run build` first)
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
