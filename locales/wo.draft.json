@@ -21,6 +21,7 @@
     "common.expiredChoice": "Tann boobu jeex na.",
     "common.language": "Làkk",
     "common.suggestLanguage": "Ndax nu wéy ci {language}?",
+    "cost.capReached": "Lim bi jeex na. Waxtaan wi jeex na, jéemaatal léegi ginnaaw walla dem ci kàrsaañ ba.",
     "payments.confirm": "Ndax nga bëgg fey {amount} {currency} ci {payee} ngir {reason}?",
     "payments.confirmNoReason": "Ndax nga bëgg fey {amount} {currency} ci {payee}?",
     "payments.pinPrompt": "Dinga jot ab laaj ngir dugal sa code PIN.",

@@ -22,7 +22,9 @@ present), which says nothing about whether the words are right.
 ## UCS-2 warnings in the drafts
 
 Checked on 13 Dec 2026 with `locale check --complete`: every draft has all
-32 messages, keeps every `{placeholder}`, and has 0 errors. Hausa has 15
+32 messages, keeps every `{placeholder}`, and has 0 errors. On
+15 Dec 2026 the `cost.capReached` key was added to each draft (still
+unreviewed) and the check passes again at 33 messages. Hausa has 15
 warnings and Wolof 9 (Swahili 0), and every warning is the SMS encoding:
 letters outside GSM-7 send the whole message as UCS-2 (70 characters per
 segment instead of 160). In Hausa those are the hooked letters `ɓ`, `ɗ`
