@@ -3,8 +3,8 @@
  * Builds the documentation pages of the website (kalangu.utachi.website) from
  * the repository's markdown, so the docs have one source and cannot drift.
  *
- *   pnpm site:build    writes site/docs/** and site/contributing/
- *   pnpm site:check    fails if the committed pages are out of date, or if a
+ *   bun run site:build    writes site/docs/** and site/contributing/
+ *   bun run site:check    fails if the committed pages are out of date, or if a
  *                      page links to a page or heading that does not exist
  *
  * The site is served as static files from site/ with no build step on the
@@ -453,7 +453,7 @@ async function main(argv) {
     console.log(`Wrote ${files.size} files under site/`);
   }
   for (const p of problems) console.error(`broken link: ${p}`);
-  for (const s of stale) console.error(`out of date: ${s} (run pnpm site:build)`);
+  for (const s of stale) console.error(`out of date: ${s} (run bun run site:build)`);
   if (check && stale.length === 0 && problems.length === 0) console.log(`Site docs are up to date (${files.size} files).`);
   return problems.length > 0 || stale.length > 0 ? 1 : 0;
 }

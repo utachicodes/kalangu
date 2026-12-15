@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Checks the packages as npm users get them, before they are published:
- * packs the four packages with `pnpm pack` (which rewrites `workspace:*` to
+ * packs the four packages with `bun pm pack` (which rewrites `workspace:*` to
  * real versions), installs the tarballs in an empty folder, and there runs
  * the installed `kalangu` command, imports every package, typechecks a
  * TypeScript file against the published types, and runs an agent on the
  * simulator. Catches what the workspace hides: a file missing from `files`,
  * a broken `bin`, `exports` or types path, a dependency left as `workspace:*`.
  *
- *   pnpm build && node scripts/pack-check.mjs
+ *   bun run build && node scripts/pack-check.mjs
  *
  * No network beyond what `npm install` of local tarballs needs (none, as the
  * packages have no other dependencies). Node 20 or later.
@@ -39,7 +39,7 @@ let failed = false;
 try {
   step("pack the four packages", () => {
     for (const name of PACKAGES) {
-      run("pnpm", ["pack", "--pack-destination", tarballs], join(ROOT, "packages", name));
+      run("bun", ["pm", "pack", "--destination", tarballs], join(ROOT, "packages", name));
     }
     const files = readdirSync(tarballs);
     if (files.length !== PACKAGES.length) throw new Error(`expected ${PACKAGES.length} tarballs, got ${files.join(", ")}`);

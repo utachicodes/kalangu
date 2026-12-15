@@ -47,7 +47,7 @@ Payments, WhatsApp, voice and language detection are explicitly out of scope.</p
 <p>A TypeScript toolkit for AI agents that work on any phone. A developer writes an
 agent once; it runs over USSD and SMS. The one deliverable that matters:</p>
 <blockquote>
-<p>Someone clones the repo, runs <code>pnpm install &amp;&amp; pnpm demo</code>, and within ten
+<p>Someone clones the repo, runs <code>bun install &amp;&amp; bun run demo</code>, and within ten
 minutes has dialed a code on a simulated keypad phone, asked a question, seen
 the &quot;we&#39;ll text you&quot; screen, and received the answer as a simulated SMS.</p>
 </blockquote>
@@ -185,10 +185,10 @@ unauthenticated input and document path-secret/IP-allowlist mitigations.</li>
 </ol>
 <hr>
 <h2 id="3-package-layout">3. Package layout<a class="anchor" href="#3-package-layout" aria-label="Link to this section">#</a></h2>
-<p>pnpm workspace, Node ≥ 20, TypeScript strict, ESM, vitest, MIT.</p>
+<p>Bun workspaces, Node ≥ 20, TypeScript strict, ESM, vitest, MIT.</p>
 <pre><code>kalangu/
   package.json            private root, scripts: test, demo, build
-  pnpm-workspace.yaml
+  package.json `workspaces`
   tsconfig.base.json
   docs/design.md
   LICENSE                 MIT
@@ -198,7 +198,7 @@ unauthenticated input and document path-secret/IP-allowlist mitigations.</li>
     sms/                  @kalangu/sms    (→ core)
     sim/                  @kalangu/sim    (→ core)
   examples/
-    clinic/               example agent, wired to `pnpm demo`
+    clinic/               example agent, wired to `bun run demo`
 </code></pre>
 <p>Dependency rules:</p>
 <ul>
@@ -506,7 +506,7 @@ new JSON bulk endpoint can replace the legacy one without touching core.</li>
 <hr>
 <h2 id="8-simulator-kalangusim">8. Simulator (<code>@kalangu/sim</code>)<a class="anchor" href="#8-simulator-kalangusim" aria-label="Link to this section">#</a></h2>
 <p>Terminal keypad phone. No account, no gateway, no network:</p>
-<pre><code>$ pnpm demo
+<pre><code>$ bun run demo
 │ Simulated phone: +254 700 000 001 (Safaricom KE)
 Dial&gt; *384*1#
 ┌────────────────────────────────────┐
@@ -653,7 +653,7 @@ SDK does.</li>
 <h2 id="13-build-order-each-piece-independently-testable">13. Build order (each piece independently testable)<a class="anchor" href="#13-build-order-each-piece-independently-testable" aria-label="Link to this section">#</a></h2>
 <p>turn types → budgeter → engine + in-memory sessions → USSD adapter →
 terminal simulator → SMS adapter → deferral → clinic example → README.</p>
-<p><code>pnpm demo</code> target: <code>examples/clinic</code> runs the simulator against the
+<p><code>bun run demo</code> target: <code>examples/clinic</code> runs the simulator against the
 clinic agent. Nothing needs a gateway account or an API key.</p>
 <hr>
 <h2 id="14-where-v01-differs-from-this-document">14. Where v0.1 differs from this document<a class="anchor" href="#14-where-v01-differs-from-this-document" aria-label="Link to this section">#</a></h2>

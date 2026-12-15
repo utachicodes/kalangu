@@ -12,7 +12,7 @@ Payments, WhatsApp, voice and language detection are explicitly out of scope.
 A TypeScript toolkit for AI agents that work on any phone. A developer writes an
 agent once; it runs over USSD and SMS. The one deliverable that matters:
 
-> Someone clones the repo, runs `pnpm install && pnpm demo`, and within ten
+> Someone clones the repo, runs `bun install && bun run demo`, and within ten
 > minutes has dialed a code on a simulated keypad phone, asked a question, seen
 > the "we'll text you" screen, and received the answer as a simulated SMS.
 
@@ -134,12 +134,12 @@ failure. v0.1 exposes a handler for it but uses it only for logging/cleanup.
 
 ## 3. Package layout
 
-pnpm workspace, Node ≥ 20, TypeScript strict, ESM, vitest, MIT.
+Bun workspaces, Node ≥ 20, TypeScript strict, ESM, vitest, MIT.
 
 ```
 kalangu/
   package.json            private root, scripts: test, demo, build
-  pnpm-workspace.yaml
+  package.json `workspaces`
   tsconfig.base.json
   docs/design.md
   LICENSE                 MIT
@@ -149,7 +149,7 @@ kalangu/
     sms/                  @kalangu/sms    (→ core)
     sim/                  @kalangu/sim    (→ core)
   examples/
-    clinic/               example agent, wired to `pnpm demo`
+    clinic/               example agent, wired to `bun run demo`
 ```
 
 Dependency rules:
@@ -471,7 +471,7 @@ africasTalkingSms({
 Terminal keypad phone. No account, no gateway, no network:
 
 ```
-$ pnpm demo
+$ bun run demo
 │ Simulated phone: +254 700 000 001 (Safaricom KE)
 Dial> *384*1#
 ┌────────────────────────────────────┐
@@ -632,7 +632,7 @@ behave and are covered by the verify-first list in `TODO.md`.
 turn types → budgeter → engine + in-memory sessions → USSD adapter →
 terminal simulator → SMS adapter → deferral → clinic example → README.
 
-`pnpm demo` target: `examples/clinic` runs the simulator against the
+`bun run demo` target: `examples/clinic` runs the simulator against the
 clinic agent. Nothing needs a gateway account or an API key.
 
 ---

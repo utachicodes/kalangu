@@ -38,7 +38,7 @@ the maintainer; nothing here runs on its own.
 2. Move the CHANGELOG's `[Unreleased]` entries under the new version and
    date.
 3. Merge to `main` and wait for CI to pass. CI already packs the four
-   packages and runs them from an empty project (`pnpm pack:check`), so a
+   packages and runs them from an empty project (`bun run pack:check`), so a
    file missing from the tarball or a broken `bin` shows there, not after
    publishing.
 4. Run the **Release** workflow from `main`. It defaults to a dry run
@@ -52,7 +52,7 @@ the maintainer; nothing here runs on its own.
    `npm view @kalangu/<name>@<version> version` for each package, which
    prints the version only if it is live. Then, once the cause is fixed:
    approve or reject what is staged, and run the workflow again for the
-   rest. `pnpm -r publish` skips versions already in the registry, but a
+   rest. `npm publish` on a tarball refuses versions already in the registry, but a
    version that is staged and not yet approved is not in the registry, so
    settle the staged ones first or the rerun may try to stage them twice
    (this has not happened yet; check the run's log for what it published).
@@ -104,8 +104,8 @@ package has this placeholder.
 ## Checking a package locally
 
 ```sh
-pnpm build
-cd packages/core && pnpm pack --dry-run   # lists exactly what would ship
+bun run build
+cd packages/core && bun pm pack --dry-run   # lists exactly what would ship
 ```
 
 Each package ships `dist/`, `src/` (for source maps), its README and the
@@ -151,7 +151,7 @@ packing.
     explains a number typed where a dial code was expected) and
     `0.1.0-alpha.9` (store contract checks, SMS costs in the simulator, and
     its types no longer need `@types/node`; the first release checked by
-    `pnpm pack:check` before publishing).
+    `bun run pack:check` before publishing).
   - 24 Nov 2026: `0.1.0-alpha.10`, `latest` (Mali's default language order
     is French, then Bambara; npm homepages point to the website). All four
     downloaded as soon as they were approved.

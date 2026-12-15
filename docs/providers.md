@@ -63,7 +63,7 @@ const model = {
 };
 ```
 
-The clinic example does this with `OLLAMA_MODEL=llama3.2 pnpm demo`. The
+The clinic example does this with `OLLAMA_MODEL=llama3.2 bun run demo`. The
 server running the agent must be able to reach Ollama, so a serverless host
 cannot use `localhost`.
 

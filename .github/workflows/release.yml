@@ -30,24 +30,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          standalone: true
+          bun-version: 1.4.5
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
           # Never restore a cache in the job that publishes: what ships is built from a clean install.
           package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - name: Checks before publish
         run: |
-          pnpm typecheck
-          pnpm test
-          pnpm build
+          bun run typecheck
+          bun run test
+          bun run build
           node --test "scripts/**/*.test.mjs"
-          pnpm site:check
-          pnpm --filter @kalangu/example-ndiedieng check:web
+          bun run site:check
+          bun run --cwd examples/ndiedieng check:web
           for f in locales/*.json; do node packages/core/dist/cli.js locale check "$f" --complete || exit 1; done
           node scripts/pack-check.mjs
       - name: Verify tag matches package version
@@ -62,10 +62,14 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          mkdir -p "$RUNNER_TEMP/tarballs"
+          for pkg in core ussd sms sim; do
+            (cd "packages/$pkg" && bun pm pack --destination "$RUNNER_TEMP/tarballs")
+          done
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            pnpm -r --filter "./packages/*" publish --dry-run --no-git-checks --provenance
+            for tgz in "$RUNNER_TEMP"/tarballs/*.tgz; do npm publish --access public --provenance --dry-run "$tgz"; done
           else
-            pnpm -r --filter "./packages/*" publish --no-git-checks --provenance
+            for tgz in "$RUNNER_TEMP"/tarballs/*.tgz; do npm publish --access public --provenance "$tgz"; done
           fi
 
   github-release:

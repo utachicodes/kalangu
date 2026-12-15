@@ -25,7 +25,7 @@ Tectonic fetches the IEEE template and the TeX Gyre fonts on first run.
 ## Re-run the measurements
 
 ```sh
-pnpm install && pnpm build
+bun install && bun run build
 node papers/kalangu/bench/bench.mjs > papers/kalangu/bench/results.json
 ```
 

@@ -53,21 +53,21 @@ Node 22.13 or later (the packages run on 20; the Ndiédieng example needs
 node scripts/setup.mjs
 ```
 
-It installs every package with the pnpm version pinned in `package.json`
-(through `npx` if pnpm is missing) and builds; run it again after a pull that
-changed the packages. VS Code runs it when the folder opens (the "Kalangu: set
+It installs Bun (the version pinned in `package.json`) when missing,
+installs every package from the lockfile, and builds; run it again after a
+pull that changed the packages. VS Code runs it when the folder opens (the "Kalangu: set
 up" task), and offers tasks for the demo, tests and typecheck.
 
 Before pushing, run what CI runs:
 
 | Command | Checks |
 |---|---|
-| `pnpm typecheck` | Types in every package and example |
-| `pnpm test` | Every package's tests |
-| `pnpm test:scripts` | The repository scripts' tests, including the docs' code snippets |
-| `pnpm site:check` | The website's docs pages match the markdown, and every link resolves |
-| `pnpm --filter @kalangu/example-ndiedieng check:web` | The published Ndiédieng demo matches its source |
-| `pnpm pack:check` | The packed packages install and run in an empty project |
+| `bun run typecheck` | Types in every package and example |
+| `bun run test` | Every package's tests |
+| `bun run test:scripts` | The repository scripts' tests, including the docs' code snippets |
+| `bun run site:check` | The website's docs pages match the markdown, and every link resolves |
+| `bun run --cwd examples/ndiedieng check:web` | The published Ndiédieng demo matches its source |
+| `bun run pack:check` | The packed packages install and run in an empty project |
 | `node packages/core/dist/cli.js locale check <file> --complete` | A file in `locales/` keeps its placeholders and fits USSD and SMS |
 
 ## Generated files: change the source, then regenerate
@@ -77,13 +77,13 @@ source, run the script, and commit both.
 
 | Generated | Source | Script |
 |---|---|---|
-| `site/docs/**`, `site/contributing/`, `site/security/`, `site/sitemap.xml` | `docs/*.md`, `CONTRIBUTING.md`, `RELEASING.md`, `TODO.md`, `CHANGELOG.md`, `SECURITY.md` | `pnpm site:build` |
-| `site/ndiedieng/**`, `site/api/ndiedieng/**` | `examples/ndiedieng/src`, `examples/ndiedieng/web`, and the built packages | `pnpm build`, then `pnpm --filter @kalangu/example-ndiedieng build:web` |
-| `examples/ndiedieng/wolof-review.csv` | `examples/ndiedieng/src/strings.ts` | `pnpm --filter @kalangu/example-ndiedieng build`, then `wolof:sheet` |
+| `site/docs/**`, `site/contributing/`, `site/security/`, `site/sitemap.xml` | `docs/*.md`, `CONTRIBUTING.md`, `RELEASING.md`, `TODO.md`, `CHANGELOG.md`, `SECURITY.md` | `bun run site:build` |
+| `site/ndiedieng/**`, `site/api/ndiedieng/**` | `examples/ndiedieng/src`, `examples/ndiedieng/web`, and the built packages | `bun run build`, then `bun run --cwd examples/ndiedieng build:web` |
+| `examples/ndiedieng/wolof-review.csv` | `examples/ndiedieng/src/strings.ts` | `bun run --cwd examples/ndiedieng build`, then `wolof:sheet` |
 
 A change to `packages/core` changes the demo's bundled copy under
 `site/ndiedieng/vendor/`: rebuild it, or `check:web` fails. A change to
-CHANGELOG.md or TODO.md changes their website pages: run `pnpm site:build`.
+CHANGELOG.md or TODO.md changes their website pages: run `bun run site:build`.
 A new docs page needs an entry in the page list in `scripts/build-site.mjs`.
 
 ## Design rules

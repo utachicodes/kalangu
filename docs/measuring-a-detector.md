@@ -71,7 +71,7 @@ module that calls it as a service.
 | `--thresholds 0.6,0.8,0.9` | Thresholds to try |
 | `--min-chars 10,20` | `minChars` values to try |
 | `--max-false 0.01` | The false-offer rate you can accept |
-| `--ascii` | Fold the text to plain ASCII first, as typed on a keypad and shown on USSD (needs `pnpm build`) |
+| `--ascii` | Fold the text to plain ASCII first, as typed on a keypad and shown on USSD (needs `bun run build`) |
 | `--json` | The report as JSON, to compare detectors or keep a record |
 
 Run it with and without `--ascii`: keypad users often type without accents,

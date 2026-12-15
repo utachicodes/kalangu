@@ -23,13 +23,13 @@ Tout tourne dans votre navigateur : Kalangu, la base SQLite de la commune
 (compilée pour le navigateur, [sql.js](https://sql.js.org)) et l'API. Chaque
 visiteur a sa propre démonstration, et rien n'est envoyé nulle part.
 
-**Sur votre machine,** avec Node 22.13 ou plus récent et pnpm, depuis la
+**Sur votre machine,** avec Node 22.13 ou plus récent et Bun, depuis la
 racine du dépôt :
 
 ```sh
-pnpm install
-pnpm build
-pnpm --filter @kalangu/example-ndiedieng start
+bun install
+bun run build
+bun run --cwd examples/ndiedieng start
 ```
 
 Puis ouvrez <http://localhost:3000> : la même page, servie par Node, qui
@@ -75,7 +75,7 @@ les questions courantes. Avec une clé [Google AI Studio](https://aistudio.googl
 
 ```sh
 read -s GEMINI_API_KEY && export GEMINI_API_KEY   # collez la clé ; rien ne s'affiche
-pnpm --filter @kalangu/example-ndiedieng start
+bun run --cwd examples/ndiedieng start
 ```
 
 - les SMS sont classés par Gemini dans un format imposé (catégorie, équipement,
@@ -102,8 +102,8 @@ reportez les corrections dans `src/strings.ts` (gardez chaque `{code}`,
 `{what}`…) et régénérez la feuille :
 
 ```sh
-pnpm --filter @kalangu/example-ndiedieng build
-pnpm --filter @kalangu/example-ndiedieng wolof:sheet
+bun run --cwd examples/ndiedieng build
+bun run --cwd examples/ndiedieng wolof:sheet
 ```
 
 Sur USSD, les accents disparaissent (`ñ` devient `n`, `ë` devient `e`) ; par
@@ -118,7 +118,7 @@ USSD et SMS sur `/ussd` et `/sms`, et les SMS de la Mairie partent vraiment :
 
 ```sh
 CALLBACK_SECRET=$(openssl rand -hex 16) AT_USERNAME=sandbox AT_API_KEY=... AT_SANDBOX=1 \
-  pnpm --filter @kalangu/example-ndiedieng start
+  bun run --cwd examples/ndiedieng start
 ```
 
 Les rappels sont alors sous `/<CALLBACK_SECRET>/ussd` et `/<CALLBACK_SECRET>/sms`.
@@ -143,7 +143,7 @@ une **pré-déclaration** : l'acte d'état civil suit la procédure légale.
 | [`src/server.ts`](src/server.ts) | Le serveur Node : la même page, l'API, et la passerelle optionnelle |
 | [`scripts/build-web.mjs`](scripts/build-web.mjs) | Construit `site/ndiedieng` (vérifié en CI) |
 
-`pnpm --filter @kalangu/example-ndiedieng test` lance les tests : les
+`bun run --cwd examples/ndiedieng test` lance les tests : les
 parcours USSD, SMS et vocal, le classement, l'assistant, et le refus de toute
 requête qui écrit. Après une modification de `web/` ou `src/`, reconstruisez la
-page du site : `pnpm build && pnpm --filter @kalangu/example-ndiedieng build:web`.
+page du site : `bun run build && bun run --cwd examples/ndiedieng build:web`.

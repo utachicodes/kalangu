@@ -52,7 +52,7 @@ anything missing falls back to the default language.</p>
 (<code>{amount}</code>, <code>{yes}</code>). You can move it within the sentence.</p>
 </li>
 <li><p>Run the checker from the repository root:</p>
-<pre><code>pnpm build
+<pre><code>bun run build
 node packages/core/dist/cli.js locale check wo.json --verbose
 </code></pre>
 <p>Outside the repository, the same checker comes with the published
@@ -94,7 +94,7 @@ checked it, and the file says who; until then it is <strong>experimental</strong
 <p>If no speaker is at hand to write the first
 version, <code>scripts/translate-locale.mjs</code> asks Gemini for a draft and runs the
 checker on it:</p>
-<pre><code>pnpm build
+<pre><code>bun run build
 export GEMINI_API_KEY=...   # your own key; never paste it into a chat, issue or commit
 node scripts/translate-locale.mjs wo --name Wolof --reference fr
 </code></pre>

@@ -1,4 +1,4 @@
-// Run with: node --test "scripts/**/*.test.mjs"   (needs `pnpm build` first)
+// Run with: node --test "scripts/**/*.test.mjs"   (needs `bun run build` first)
 //
 // The quick start promises that its files, copied as they are, print exactly
 // the output it shows. This runs them: every block introduced by

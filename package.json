@@ -19,13 +19,13 @@
   "engines": {
     "node": ">=20"
   },
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "bun@1.4.5",
   "scripts": {
-    "build": "pnpm -r --if-present build",
-    "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "demo": "pnpm build && pnpm --filter @kalangu/example-clinic demo",
-    "smoke": "pnpm --filter @kalangu/example-clinic smoke",
+    "build": "bun run --cwd packages/core build && bun run --cwd packages/ussd build && bun run --cwd packages/sms build && bun run --cwd packages/sim build && bun run --cwd examples/clinic build && bun run --cwd examples/ndiedieng build",
+    "test": "bun run --cwd packages/core test && bun run --cwd packages/ussd test && bun run --cwd packages/sms test && bun run --cwd packages/sim test && bun run --cwd examples/clinic test && bun run --cwd examples/ndiedieng test",
+    "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/ussd typecheck && bun run --cwd packages/sms typecheck && bun run --cwd packages/sim typecheck && bun run --cwd examples/clinic typecheck && bun run --cwd examples/ndiedieng typecheck",
+    "demo": "bun run build && bun run --cwd examples/clinic demo",
+    "smoke": "bun run --cwd examples/clinic smoke",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "site:build": "node scripts/build-site.mjs",
     "site:check": "node scripts/build-site.mjs --check",
@@ -36,5 +36,9 @@
     "marked": "18.4.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ]
 }

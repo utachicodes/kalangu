@@ -23,8 +23,8 @@ code contributions are welcome too.
 The documentation on the website (`/docs/` and `/contributing/`) is generated
 from the markdown in this repository: `docs/*.md`, `CONTRIBUTING.md`,
 `RELEASING.md`, `TODO.md` and `CHANGELOG.md`. Edit the markdown, never the
-generated HTML under `site/`, then run `pnpm site:build` and commit both. CI
-runs `pnpm site:check`, which fails if the pages are out of date or if a link
+generated HTML under `site/`, then run `bun run site:build` and commit both. CI
+runs `bun run site:check`, which fails if the pages are out of date or if a link
 points to a page or heading that does not exist. The list of pages and the
 sidebar are in `scripts/build-site.mjs`.
 
@@ -51,9 +51,8 @@ or later** (the packages run on Node 20; the Ndiédieng example needs 22.13).
    node scripts/setup.mjs
    ```
 
-   The script checks Node, installs every package with the pnpm version the
-   repository pins (through `npx` if pnpm isn't installed, and it tells you
-   how to install it for good: `npm install -g pnpm@12.6.0`), and builds. Run
+   The script checks Node, installs the pinned Bun version from bun.sh when
+   it is missing, installs every package from the lockfile, and builds. Run
    it again any time: when nothing changed it says so at once.
 3. **In VS Code,** open the `kalangu` folder:
    - Accept the **recommended extensions** (EditorConfig, Vitest) when asked.
@@ -72,8 +71,8 @@ check files out with CRLF.
 
 ## Working on the code
 
-- `pnpm test`, `pnpm typecheck` and `pnpm build` at the root (or the VS Code
-  tasks). `pnpm demo` runs the example on the simulator.
+- `bun run test`, `bun run typecheck` and `bun run build` at the root (or the VS Code
+  tasks). `bun run demo` runs the example on the simulator.
 - Build order and test priorities are in `docs/design.md` §10 and §13.
   `@kalangu/core` must keep **zero runtime dependencies** and must never
   import a model SDK or a gateway SDK.

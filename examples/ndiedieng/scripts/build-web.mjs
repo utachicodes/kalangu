@@ -11,8 +11,8 @@
  *   app/                              the prototype, compiled for the browser
  *   vendor/core, vendor/sim/phone.js  Kalangu, as built in this repository
  *
- *   pnpm build && node scripts/build-web.mjs           write it
- *   pnpm build && node scripts/build-web.mjs --check   fail if it is out of date
+ *   bun run build && node scripts/build-web.mjs           write it
+ *   bun run build && node scripts/build-web.mjs --check   fail if it is out of date
  *
  * The same page is served by server.ts, which talks to it over HTTP instead.
  */
@@ -74,7 +74,7 @@ export function build() {
   }
 
   const core = join(ROOT, "packages", "core", "dist");
-  if (!existsSync(join(core, "index.js"))) throw new Error("Build the packages first: pnpm build");
+  if (!existsSync(join(core, "index.js"))) throw new Error("Build the packages first: bun run build");
   for (const file of walk(core)) {
     // The command-line tool uses Node's file system; the browser never loads it.
     if (file.endsWith(".js") && file !== "cli.js") files.set(posix.join("vendor", "core", file), readFileSync(join(core, file), "utf8"));
@@ -121,7 +121,7 @@ async function main(argv) {
     const problems = [...compare(OUT, files, "site/ndiedieng"), ...compare(API, api, "site/api/ndiedieng")];
     for (const p of problems) console.error(p);
     if (problems.length) {
-      console.error("Run: pnpm build && pnpm --filter @kalangu/example-ndiedieng build:web");
+      console.error("Run: bun run build && bun run --cwd examples/ndiedieng build:web");
       return 1;
     }
     console.log(`The Ndiédieng demo is up to date (${files.size} files, and the Gemini function).`);

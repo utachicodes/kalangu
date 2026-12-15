@@ -61,7 +61,7 @@ verify-first checklist in <a href="/docs/roadmap/">TODO.md</a>.</p>
 <hr>
 <h2 id="what-you-need">What you need<a class="anchor" href="#what-you-need" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>Node 20 or later and pnpm (the same as for <code>pnpm demo</code>).</li>
+<li>Node 20 or later and Bun (the same as for <code>bun run demo</code>).</li>
 <li>A free Africa&#39;s Talking account.</li>
 <li>A way to give your machine a public HTTPS address, such as ngrok or
 Cloudflare Tunnel. Africa&#39;s Talking cannot reach <code>localhost</code>.</li>
@@ -81,12 +81,12 @@ shell history too:</p>
 </code></pre>
 <h2 id="3-build">3. Build<a class="anchor" href="#3-build" aria-label="Link to this section">#</a></h2>
 <p>From the repository root:</p>
-<pre><code class="language-sh">pnpm install
-pnpm build
+<pre><code class="language-sh">bun install
+bun run build
 </code></pre>
 <h2 id="4-start-the-example-server">4. Start the example server<a class="anchor" href="#4-start-the-example-server" aria-label="Link to this section">#</a></h2>
 <pre><code class="language-sh">AT_USERNAME=sandbox AT_SANDBOX=1 PORT=3000 \
-  pnpm --filter @kalangu/example-clinic start
+  bun run --cwd examples/clinic start
 </code></pre>
 <p>It prints <code>Clinic agent listening on http://localhost:3000 (sandbox)</code>. It
 serves:</p>
@@ -143,7 +143,7 @@ steps 6 and 7. Stop the tunnel when you are done.</p>
 <p>Then restart the server with the same code, so it does not log &quot;unexpected
 service code&quot; warnings (it accepts other codes; it only warns):</p>
 <pre><code class="language-sh">USSD_CODE=&#39;*384*1234#&#39; AT_USERNAME=sandbox AT_SANDBOX=1 PORT=3000 \
-  pnpm --filter @kalangu/example-clinic start
+  bun run --cwd examples/clinic start
 </code></pre>
 <p>If the dashboard offers a session-end notification URL, point it at
 <code>https://&lt;your tunnel&gt;/ussd/end</code>. It is optional; the example only logs it.</p>

@@ -15,7 +15,7 @@ the [languages design](languages-design.md) §8 and §9 for the why.
 3. Run the checker from the repository root:
 
    ```
-   pnpm build
+   bun run build
    node packages/core/dist/cli.js locale check wo.json --verbose
    ```
 
@@ -61,7 +61,7 @@ version, `scripts/translate-locale.mjs` asks Gemini for a draft and runs the
 checker on it:
 
 ```
-pnpm build
+bun run build
 export GEMINI_API_KEY=...   # your own key; never paste it into a chat, issue or commit
 node scripts/translate-locale.mjs wo --name Wolof --reference fr
 ```

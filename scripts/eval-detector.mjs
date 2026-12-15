@@ -12,7 +12,7 @@
  *   node scripts/eval-detector.mjs --detector ./my-detector.mjs --data samples.tsv
  *
  * Nothing is sent anywhere by this script; what the detector does is up to it.
- * No dependencies; Node 20 or later. `--ascii` needs `pnpm build` first.
+ * No dependencies; Node 20 or later. `--ascii` needs `bun run build` first.
  */
 
 import { realpathSync } from "node:fs";
@@ -54,7 +54,7 @@ false-offer rate at each threshold, and latency.
                         (default 0.02, that is 2%)
   --timeout-ms <ms>     the detection timeout to measure against (default 1000)
   --ascii               fold the text to plain ASCII first, as a keypad user
-                        types it and USSD shows it (needs \`pnpm build\`)
+                        types it and USSD shows it (needs \`bun run build\`)
   --json                print the report as JSON
   --help                show this message`;
 
@@ -418,7 +418,7 @@ export async function main(argv, io = defaultIo()) {
     try {
       core = await io.loadCore();
     } catch {
-      io.stderr("--ascii needs the built core: run `pnpm build` first.");
+      io.stderr("--ascii needs the built core: run `bun run build` first.");
       return 1;
     }
     prepared = samples.map((s) => ({ ...s, text: core.toUssdSafe(s.text).text }));

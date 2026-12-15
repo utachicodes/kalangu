@@ -8,7 +8,7 @@
  * language can tell. The output is marked as an unreviewed machine draft, and
  * a native speaker must review it before it ships.
  *
- *   pnpm build
+ *   bun run build
  *   export GEMINI_API_KEY=...        # yours; never paste it into a chat, issue or commit
  *   node scripts/translate-locale.mjs wo --name Wolof --reference fr
  *
@@ -40,7 +40,7 @@ locales/<code>.draft.json, and runs the locale checker on the draft.
   --from-response <f>  use a saved Gemini response instead of calling the API (for tests)
   --help               this text
 
-Reads the API key from GEMINI_API_KEY. Run \`pnpm build\` first.`;
+Reads the API key from GEMINI_API_KEY. Run \`bun run build\` first.`;
 
 /** `{name}` placeholders in a string, sorted and unique. */
 export function placeholdersOf(text) {
@@ -177,7 +177,7 @@ export async function main(argv, io = defaultIo()) {
   try {
     core = await io.loadCore();
   } catch (err) {
-    io.stderr(`Could not load @kalangu/core: run \`pnpm build\` first (${err.message})`);
+    io.stderr(`Could not load @kalangu/core: run \`bun run build\` first (${err.message})`);
     return 2;
   }
   const builtIn = core.BUILTIN_MESSAGES;
