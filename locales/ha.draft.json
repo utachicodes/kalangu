@@ -21,6 +21,7 @@
     "common.expiredChoice": "Wannan zaɓin ya ƙare.",
     "common.language": "Harshe",
     "common.suggestLanguage": "Ci gaba da {language}?",
+    "cost.capReached": "An kai iyakar saƙonnin wannan tattaunawar. Sake kira daga baya ko je asibiti.",
     "payments.confirm": "Biya {amount} {currency} zuwa {payee} domin {reason}?",
     "payments.confirmNoReason": "Biya {amount} {currency} zuwa {payee}?",
     "payments.pinPrompt": "Za ka karɓi saƙo don shigar da lambar sirrinka ta PIN.",

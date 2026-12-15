@@ -21,6 +21,7 @@
     "common.expiredChoice": "Uchaguzi huo umekwisha muda wake.",
     "common.language": "Lugha",
     "common.suggestLanguage": "Endelea kwa {language}?",
+    "cost.capReached": "Mazungumzo haya yamefikia kikomo cha ujumbe. Tafadhali piga simu tena baadaye au tembelea kliniki.",
     "payments.confirm": "Lipa {amount} {currency} kwa {payee} kwa ajili ya {reason}?",
     "payments.confirmNoReason": "Lipa {amount} {currency} kwa {payee}?",
     "payments.pinPrompt": "Utapokea ombi la kuingiza namba yako ya siri.",

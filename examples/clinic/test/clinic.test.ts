@@ -26,11 +26,11 @@ function clinicPhone(options: { delayMs: number; deadlineMs: number; sessionStor
 describe("clinic example", () => {
   it("answers opening hours instantly", async () => {
     const phone = clinicPhone({ delayMs: 50, deadlineMs: 20 });
-    expect(await phone.dial("*384*1#")).toEqual({
+    expect(await phone.dial("*384*1#")).toMatchObject({
       text: "Clinic line\n1. Opening hours\n2. Ask a nurse\n3. Language",
       end: false,
     });
-    expect(await phone.press("1")).toEqual({ text: "Open Monday to Saturday, 8:00 to 18:00.", end: true });
+    expect(await phone.press("1")).toMatchObject({ text: "Open Monday to Saturday, 8:00 to 18:00.", end: true });
   });
 
   it("defers a slow nurse answer to SMS (the demo's path)", async () => {
@@ -38,7 +38,7 @@ describe("clinic example", () => {
     await phone.dial("*384*1#");
     await phone.press("2");
     const arriving = nextSms(phone);
-    expect(await phone.press("Is the clinic open on Sunday?")).toEqual({
+    expect(await phone.press("Is the clinic open on Sunday?")).toMatchObject({
       text: "We are working on your question. You will receive an SMS shortly.",
       end: true,
     });
@@ -63,7 +63,7 @@ describe("clinic example", () => {
     const phone = clinicPhone({ delayMs: 60, deadlineMs: 20 });
     await phone.dial("*384*1#");
     await phone.press("3");
-    expect(await phone.press("2")).toEqual({
+    expect(await phone.press("2")).toMatchObject({
       text: "Ligne de la clinique\n1. Horaires\n2. Question a une infirmiere\n3. Langue",
       end: false,
     });
@@ -82,6 +82,6 @@ describe("clinic example", () => {
     await phone.dial("*384*1#");
     await phone.press("2");
     phone.hangUp();
-    expect(await phone.dial("*384*1#")).toEqual({ text: "Type your question", end: false });
+    expect(await phone.dial("*384*1#")).toMatchObject({ text: "Type your question", end: false });
   });
 });

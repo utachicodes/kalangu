@@ -5,7 +5,7 @@
  */
 
 import { createInterface } from "node:readline";
-import { smsLength, type Agent } from "@kalangu/core";
+import { smsLength, totalSegments, type Agent, type CostLedger } from "@kalangu/core";
 import { SimPhone, type Screen, type SimPhoneOptions, type SimSms } from "./phone.js";
 
 /**
@@ -93,7 +93,8 @@ export function runTerminal(agent: Agent, options: TerminalOptions = {}): Promis
       return true;
     }
     if (line.startsWith("sms ")) {
-      await phone.sendSms(line.slice(4));
+      const reply = await phone.sendSms(line.slice(4));
+      if (reply.end && reply.cost) write(formatCostSummary(reply.cost));
       return true;
     }
     if (line === "") return true;
@@ -107,6 +108,7 @@ export function runTerminal(agent: Agent, options: TerminalOptions = {}): Promis
       return true;
     }
     write(box(screen, width));
+    if (screen.end && screen.cost) write(formatCostSummary(screen.cost));
     if (dialling && !line.startsWith("*")) {
       // What a real phone says, then what the person most likely meant.
       write(`→ Not a code. Dial ${options.code ?? "a code such as *384#"} to start, or reply by SMS with: sms ${line}`);
@@ -122,6 +124,23 @@ export function box(screen: Screen, width = 34): string {
   const lines = text.split("\n").flatMap((line) => wrap(line, width));
   const edge = "─".repeat(width + 2);
   return [`┌${edge}┐`, ...lines.map((l) => `│ ${l.padEnd(width)} │`), `└${edge}┘`].join("\n");
+}
+
+/**
+ * One summary line at conversation end (docs/cost-ledger-design.md
+ * §3.6): totals from the ledger the agent recorded for the turn that
+ * ended it. A deferred answer can land after this screen; its segments
+ * are in the ledger the next outcome carries.
+ */
+export function formatCostSummary(cost: CostLedger): string {
+  const gsm = cost.segmentsGsm7;
+  const ucs2 = cost.segmentsUcs2;
+  const parts = [
+    `Conversation cost: ${cost.smsSent} SMS, ${totalSegments(cost)} segments (${gsm} GSM-7, ${ucs2} UCS-2)`,
+  ];
+  if (cost.deferredSent > 0) parts.push(`${cost.deferredSent} deferred`);
+  if (cost.modelCalls > 0) parts.push(`${cost.modelCalls} model call${cost.modelCalls === 1 ? "" : "s"}`);
+  return parts.join(", ");
 }
 
 /**

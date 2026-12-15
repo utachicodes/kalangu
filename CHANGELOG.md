@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Per-conversation cost ledger with optional caps (issue #116):
+  `SessionRecord.cost` counts SMS sent split by encoding (GSM-7 and
+  UCS-2 segments), deferred sends, handler calls and time, and model
+  calls made through the new `ctx.modelCall` wrapper. `Outcome`
+  carries the ledger snapshot after each turn, turn logs include the
+  counters, and the simulator prints a cost summary line when a
+  conversation ends. `createAgent({ cost })` can cap segments or
+  model calls per conversation; hitting a cap ends the conversation
+  with the new `cost.capReached` screen (en and fr) and never cuts
+  text. Calls through `ctx.model` directly are not counted. See
+  `docs/cost-ledger-design.md` for the decisions.
 - Bun replaces pnpm as the package manager: `bun.lock` replaces
   `pnpm-lock.yaml`, workspaces move into `package.json`, and root
   scripts run each package's build, test, and typecheck in

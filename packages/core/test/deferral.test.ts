@@ -145,7 +145,7 @@ describe("deadline", () => {
     await flush();
     clock.advance(3000);
     model.next.resolve("Closed on Sundays.");
-    expect(await pending).toEqual({ text: "Closed on Sundays.", end: true, stepId: null, deferred: false });
+    expect(await pending).toMatchObject({ text: "Closed on Sundays.", end: true, stepId: null, deferred: false });
     expect(clock.pending).toBe(0);
     expect(sent).toHaveLength(0);
     expect(background.count).toBe(0);
@@ -157,7 +157,7 @@ describe("deadline", () => {
     await press("2");
 
     const out = await pressAndWait("Open on Sunday?", 4000);
-    expect(out).toEqual({
+    expect(out).toMatchObject({
       text: "We are working on your question. You will receive an SMS shortly.",
       end: true,
       stepId: null,

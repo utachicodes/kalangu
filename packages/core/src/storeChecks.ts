@@ -66,10 +66,11 @@ export async function checkSessionStore(
       nothing: null,
     };
     r.turn = { kind: "say", text: "8 to 18" };
+    r.cost = { smsSent: 2, segmentsGsm7: 3, segmentsUcs2: 1, deferredSent: 1, handlerCalls: 4, handlerMs: 12, modelCalls: 1 };
     await store.save(r);
     const loaded = await store.load(PHONE);
     if (!loaded) return "load returned null after a save";
-    for (const key of ["phone", "locale", "stepId", "page", "data", "turn", "deferred", "gatewaySessionId"] as const) {
+    for (const key of ["phone", "locale", "stepId", "page", "data", "turn", "deferred", "cost", "gatewaySessionId"] as const) {
       if (JSON.stringify(loaded[key]) !== JSON.stringify(r[key])) {
         return `${key} came back as ${JSON.stringify(loaded[key])}, saved ${JSON.stringify(r[key])}`;
       }

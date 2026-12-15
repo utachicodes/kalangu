@@ -4,7 +4,7 @@
  * screens and an SMS-style channel whose "sending" lands in the phone's inbox.
  */
 
-import { smsChannel, ussdChannel, type Agent } from "@kalangu/core";
+import { smsChannel, ussdChannel, type Agent, type CostLedger } from "@kalangu/core";
 import type { FakeCallbackStatus, FakeProvider } from "./payments/fakeProvider.js";
 
 export interface SimPhoneOptions {
@@ -26,10 +26,23 @@ export interface SimPhoneOptions {
   fakeProvider?: FakeProvider;
 }
 
+/** A ledger worth showing on a screen: something was spent (SMS sent,
+ *  a model called, a deferred answer delivered). Handler calls alone
+ *  stay off screens so plain conversations look exactly as they did
+ *  before; the full ledger is still on `Outcome.cost` and the record. */
+function hasCost(cost: CostLedger | undefined): cost is CostLedger {
+  return (
+    cost !== undefined &&
+    (cost.smsSent > 0 || cost.modelCalls > 0 || cost.deferredSent > 0)
+  );
+}
+
 export interface Screen {
   text: string;
   /** True when the session ended with this screen. */
   end: boolean;
+  /** The conversation cost ledger after this screen, when the agent records one. */
+  cost?: CostLedger;
 }
 
 export interface SimSms {
@@ -133,10 +146,13 @@ export class SimPhone {
     await this.agent.payments.settle(id);
   }
 
-  /** Sends an SMS to the agent; its reply, if any, lands in the inbox. */
-  async sendSms(text: string): Promise<void> {
+  /** Sends an SMS to the agent; its reply, if any, lands in the inbox.
+   *  Returns the reply screen (with the ledger after it) for callers
+   *  that want the conversation totals. */
+  async sendSms(text: string): Promise<Screen> {
     const outcome = await this.agent.handle({ channel: SIM_SMS_CHANNEL, phone: this.number, input: text });
     this.receive(outcome.text);
+    return { text: outcome.text, end: outcome.end, ...(hasCost(outcome.cost) ? { cost: outcome.cost } : {}) };
   }
 
   /** Calls `listener` for every SMS that arrives. Returns an unsubscribe function. */
@@ -159,7 +175,7 @@ export class SimPhone {
       gatewaySessionId: session.id,
     });
     if (outcome.end) this.session = null;
-    return { text: outcome.text, end: outcome.end };
+    return { text: outcome.text, end: outcome.end, ...(hasCost(outcome.cost) ? { cost: outcome.cost } : {}) };
   }
 
   private receive(text: string): void {

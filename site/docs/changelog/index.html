@@ -44,6 +44,18 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><p>Per-conversation cost ledger with optional caps (issue #116):
+<code>SessionRecord.cost</code> counts SMS sent split by encoding (GSM-7 and
+UCS-2 segments), deferred sends, handler calls and time, and model
+calls made through the new <code>ctx.modelCall</code> wrapper. <code>Outcome</code>
+carries the ledger snapshot after each turn, turn logs include the
+counters, and the simulator prints a cost summary line when a
+conversation ends. <code>createAgent({ cost })</code> can cap segments or
+model calls per conversation; hitting a cap ends the conversation
+with the new <code>cost.capReached</code> screen (en and fr) and never cuts
+text. Calls through <code>ctx.model</code> directly are not counted. See
+<code>docs/cost-ledger-design.md</code> for the decisions.</p>
+</li>
 <li><p>Bun replaces pnpm as the package manager: <code>bun.lock</code> replaces
 <code>pnpm-lock.yaml</code>, workspaces move into <code>package.json</code>, and root
 scripts run each package&#39;s build, test, and typecheck in

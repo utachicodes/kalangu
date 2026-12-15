@@ -13,12 +13,12 @@ const agent = () => createAgent({ start: clinic, channels: [ussdChannel()], logg
 describe("SimPhone", () => {
   it("dials, answers and ends like a USSD session", async () => {
     const phone = createPhone(agent(), { code: "*384*1#" });
-    expect(await phone.dial("*384*1#")).toEqual({
+    expect(await phone.dial("*384*1#")).toMatchObject({
       text: "Clinic line\n1. Opening hours\n2. Ask a nurse",
       end: false,
     });
     expect(phone.inSession).toBe(true);
-    expect(await phone.press("1")).toEqual({ text: "Open Monday to Saturday, 8:00 to 18:00.", end: true });
+    expect(await phone.press("1")).toMatchObject({ text: "Open Monday to Saturday, 8:00 to 18:00.", end: true });
     expect(phone.inSession).toBe(false);
   });
 
@@ -31,7 +31,7 @@ describe("SimPhone", () => {
 
   it("carries choices typed into the dial string", async () => {
     const phone = createPhone(agent(), { code: "*384*1#" });
-    expect(await phone.dial("*384*1*2#")).toEqual({ text: "Type your question", end: false });
+    expect(await phone.dial("*384*1*2#")).toMatchObject({ text: "Type your question", end: false });
   });
 
   it("resumes after hanging up", async () => {
@@ -39,7 +39,7 @@ describe("SimPhone", () => {
     await phone.dial("*384#");
     await phone.press("2");
     phone.hangUp();
-    expect(await phone.dial("*384#")).toEqual({ text: "Type your question", end: false });
+    expect(await phone.dial("*384#")).toMatchObject({ text: "Type your question", end: false });
   });
 
   it("texts the agent and receives the reply in the inbox", async () => {

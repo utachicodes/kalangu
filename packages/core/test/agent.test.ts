@@ -66,7 +66,7 @@ const clinic = menu("Clinic line", {
 describe("USSD menus", () => {
   it("shows the start menu on a fresh dial", async () => {
     const { dial } = setup(clinic);
-    expect(await dial()).toEqual({
+    expect(await dial()).toMatchObject({
       text: "Clinic line\n1. Opening hours\n2. Ask a nurse\n3. Book a visit",
       end: false,
       stepId: "start",

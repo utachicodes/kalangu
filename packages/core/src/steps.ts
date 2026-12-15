@@ -31,6 +31,14 @@ export interface TurnContext<M = any> {
    * the entry for the user's current language (falling back to `default`).
    */
   readonly model: M;
+  /**
+   * Runs one model call, counting it in the conversation cost ledger
+   * and enforcing `cost.maxModelCallsPerConversation` when configured
+   * (at the cap it throws `CostCapError`, which the engine turns into
+   * the cap screen). Errors from `run` propagate unchanged. Calls made
+   * through `ctx.model` directly are not counted or capped.
+   */
+  modelCall<T>(run: () => Promise<T>): Promise<T>;
   readonly logger: Logger;
 }
 
