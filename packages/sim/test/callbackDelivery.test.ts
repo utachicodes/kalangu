@@ -102,7 +102,7 @@ async function startPayment(phone: SimPhone) {
   await phone.dial("*384*1#");
   await phone.press("1");
   const screen = await phone.press("1");
-  expect(screen).toEqual({ text: "You will receive a prompt to enter your PIN.", end: true });
+  expect(screen).toMatchObject({ text: "You will receive a prompt to enter your PIN.", end: true });
   await flush();
 }
 
@@ -113,7 +113,7 @@ describe("deliverCallback through the simulated phone", () => {
     expect((await t.store.get(PAY_ID))?.status).toBe("ACCEPTED");
 
     await t.phone.dial("*384*1#");
-    expect(await t.phone.press("2")).toEqual({ text: "Type your question", end: false });
+    expect(await t.phone.press("2")).toMatchObject({ text: "Type your question", end: false });
 
     await t.phone.deliverCallback(PAY_ID, "COMPLETED");
     expect(t.phone.inSession).toBe(true);
@@ -126,8 +126,8 @@ describe("deliverCallback through the simulated phone", () => {
       text: "Clinic\n1. Pay consultation\n2. Ask a nurse\n3. Opening hours",
       end: false,
     });
-    expect(await t.phone.press("2")).toEqual({ text: "Type your question", end: false });
-    expect(await t.phone.press("Is it open on Sunday?")).toEqual({
+    expect(await t.phone.press("2")).toMatchObject({ text: "Type your question", end: false });
+    expect(await t.phone.press("Is it open on Sunday?")).toMatchObject({
       text: "You asked: Is it open on Sunday?",
       end: true,
     });
@@ -143,7 +143,7 @@ describe("deliverCallback through the simulated phone", () => {
     t.phone.hangUp();
     t.timers.advance(60_000); // still inside the resume window
 
-    expect(await t.phone.dial("*384*1#")).toEqual({ text: "Type your question", end: false });
+    expect(await t.phone.dial("*384*1#")).toMatchObject({ text: "Type your question", end: false });
     t.phone.hangUp();
 
     await t.phone.deliverCallback(PAY_ID, "COMPLETED");
@@ -156,8 +156,8 @@ describe("deliverCallback through the simulated phone", () => {
       text: "Clinic\n1. Pay consultation\n2. Ask a nurse\n3. Opening hours",
       end: false,
     });
-    expect(await t.phone.press("2")).toEqual({ text: "Type your question", end: false });
-    expect(await t.phone.press("Is it open on Sunday?")).toEqual({
+    expect(await t.phone.press("2")).toMatchObject({ text: "Type your question", end: false });
+    expect(await t.phone.press("Is it open on Sunday?")).toMatchObject({
       text: "You asked: Is it open on Sunday?",
       end: true,
     });
@@ -181,7 +181,7 @@ describe("deliverCallback through the simulated phone", () => {
       text: "Clinic\n1. Pay consultation\n2. Ask a nurse\n3. Opening hours",
       end: false,
     });
-    expect(await t.phone.press("2")).toEqual({ text: "Type your question", end: false });
+    expect(await t.phone.press("2")).toMatchObject({ text: "Type your question", end: false });
   });
 
   it("sends no second notification for a duplicate callback", async () => {
@@ -225,7 +225,7 @@ describe("deliverCallback through the simulated phone", () => {
     expect((await t.store.get(PAY_ID))?.status).toBe("ACCEPTED");
     expect(await t.provider.status("ffffffff-0000-4000-8000-000000000099")).toEqual({ found: false });
     // The waiting question is untouched.
-    expect(await t.phone.press("Is it open on Sunday?")).toEqual({
+    expect(await t.phone.press("Is it open on Sunday?")).toMatchObject({
       text: "You asked: Is it open on Sunday?",
       end: true,
     });

@@ -2,6 +2,7 @@
  * Sessions (docs/design.md §4.5), keyed by phone number rather than the
  * gateway's session id, so a dropped USSD session resumes on redial.
  */
+import { zeroCostLedger } from "./cost.js";
 /** A versioned save found a newer record than the one it was based on. */
 export class SessionConflictError extends Error {
     name = "SessionConflictError";
@@ -45,6 +46,7 @@ export function freshRecord(phone, locale, now) {
         data: {},
         channel: null,
         deferred: null,
+        cost: zeroCostLedger(),
         updatedAt: now,
         gatewaySessionId: null,
     };

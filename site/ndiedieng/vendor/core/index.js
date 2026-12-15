@@ -10,6 +10,7 @@ export { BUILTIN_MESSAGES, createCatalog, en, fr } from "./locales.js";
 export { consoleLogger, maskPhone, silentLogger } from "./logger.js";
 export { NotSupportedError, foldForMatch, interpret, renderSms, renderUssd } from "./render.js";
 export { SessionConflictError, freshRecord, memoryStore } from "./session.js";
+export { CostCapError, countSmsSend, ensureCostLedger, exceedsSegmentCap, mergeCostLedgers, totalSegments, zeroCostLedger } from "./cost.js";
 export { checkSessionStore } from "./storeChecks.js";
 export { checkModel } from "./modelChecks.js";
 export { ask, choose, confirm, indexSteps, isStep, languageMenu, menu, pay, say } from "./steps.js";

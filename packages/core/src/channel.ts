@@ -5,6 +5,7 @@
  */
 
 import type { SmsBudget } from "./budget/sms.js";
+import type { CostLedger } from "./cost.js";
 import { DEFAULT_USSD_BUDGET, type UssdBudget } from "./budget/ussd.js";
 import { renderSms, renderUssd, type ChannelKind, type RenderContext, type Rendered } from "./render.js";
 import type { Turn } from "./turns.js";
@@ -85,6 +86,10 @@ export interface Outcome {
   stepId: string | null;
   /** True when the answer will follow by SMS. */
   deferred: boolean;
+  /** The conversation cost ledger after this turn, when recorded.
+   *  A snapshot copy: mutating it changes nothing. Adapters that
+   *  ignore it are unaffected. */
+  cost?: CostLedger;
 }
 
 export interface UssdChannelOptions {

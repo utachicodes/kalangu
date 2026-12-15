@@ -1,11 +1,13 @@
 # Kalangu: a per-conversation cost ledger with optional caps
 
-Status: **draft for review**. No code yet. This note answers the four
-questions in issue #116 and proposes the smallest design that satisfies
-its acceptance criteria.
-Date: 2026-12-14. Scope: SMS segment accounting, deferred sends, turn
-and model-call counting. USSD session-time billing is out of scope
-(it is gateway-specific; section 5).
+Status: **implemented**, with the section 7 questions decided as
+recorded there. This note answers the four questions in issue #116
+and describes the smallest design that satisfies its acceptance
+criteria.
+Date: 2026-12-14, decided and implemented 2026-12-15. Scope: SMS
+segment accounting, deferred sends, turn and model-call counting.
+USSD session-time billing is out of scope (it is gateway-specific;
+section 5).
 
 ---
 
@@ -100,12 +102,13 @@ Rules:
 modelCall<T>(run: () => Promise<T>): Promise<T>;
 ```
 
-It increments `modelCalls` before running, measures duration into
-`handlerMs` only if that is what we decide handler time means (see
-open question 2), rethrows errors unchanged, and enforces the model
-cap from section 3.4 by throwing a `CostCapError` the engine turns
-into the cap screen. Handlers that already have a model client call
-it as `await ctx.modelCall(() => nurse.answer(q, locale))`.
+It increments `modelCalls` before running, rethrows errors
+unchanged, and enforces the model cap from section 3.4 by throwing
+a `CostCapError` the engine turns into the cap screen. It does not
+time separately: `handlerMs` is the engine-measured handler time,
+model time inside it included (section 7, decision 2). Handlers
+that already have a model client call it as
+`await ctx.modelCall(() => nurse.answer(q, locale))`.
 
 ### 3.4 Caps: per conversation, opt-in, never a silent cut
 
@@ -124,11 +127,11 @@ silently:
 - **Segment cap, checked before every SMS send** (live or deferred).
   If the message would exceed the cap, the whole message is withheld
   (never truncated). On a live turn, the caller instead receives the
-  cap screen (section 3.5) if at least one segment of allowance
-  remains; if none remains, nothing more is sent and the turn ends.
-  A deferred answer withheld by the cap is dropped and logged as a
-  warning with the masked phone; the user already holds the deferral
-  screen, and no partial answer is ever sent.
+  cap screen (section 3.5): the notice itself is exempt from the cap
+  check (but counted), so the ending is always explicit (section 7,
+  decision 1). A deferred answer withheld by the cap is dropped and
+  logged as a warning with the masked phone; the user already holds
+  the deferral screen, and no partial answer is ever sent.
 - **Model cap, checked in `ctx.modelCall` before invoking.** At the
   cap, the wrapper throws `CostCapError`; the engine catches it at
   turn level and shows the cap screen as a final turn. A handler
@@ -175,7 +178,7 @@ next conversation resets it, so support can still read the totals.
   are recorded, which is the data a future per-turn cap would need.
 - Counting model calls made outside `ctx.modelCall` (section 3.2).
 
-## 6. Implementation sketch (after review)
+## 6. Implementation (done, 2026-12-15)
 
 1. `cost` field on `SessionRecord` plus zero-fill on load; session
    tests and one `checkSessionStore` expectation.
@@ -187,18 +190,22 @@ next conversation resets it, so support can still read the totals.
 5. Clinic tests for the two acceptance cases; CHANGELOG entry;
    guide topic only if the ledger proves used in examples.
 
-## 7. Open questions for review
+## 7. Decisions (2026-12-15)
 
-1. Notice semantics: should the cap screen be allowed to exceed the
-   segment cap by its own segments, so the user always gets an
-   explicit ending? This note proposes no: if no allowance remains,
-   nothing is sent, only logged. Reviewers may prefer the explicit
-   ending over the hard cap.
-2. Does `handlerMs` include time inside `ctx.modelCall`, or are
-   handler time and model time separate counters? This note counts
-   handler invocation time as measured by the engine (which includes
-   model time inside it) and keeps `modelCalls` as a count only.
-3. Reset semantics on the resume window: is a redial after hang-up
-   but inside `resumeWindowMs` the same conversation for cost
-   purposes (proposed: yes), even though the user may experience it
-   as starting over?
+1. **Notice semantics: the cap screen is exempt.** It may exceed the
+   segment cap by its own segments (counted, once) so the user
+   always gets an explicit ending. A silent no-send on a live turn
+   is worse than a bounded overage of one short message. Deferred
+   answers get no notice (the user already holds the deferral
+   screen) and are simply withheld.
+2. **`handlerMs` includes model time.** It is the engine-measured
+   handler invocation time, which naturally includes time inside
+   `ctx.modelCall`. `modelCalls` stays a count only; there is no
+   separate model-time counter.
+3. **Resume window: same conversation.** A redial inside
+   `resumeWindowMs` keeps one ledger, matching how the session
+   position itself resumes. The ledger resets when a new
+   conversation starts (a first SMS with nothing waiting, a fresh
+   dial with nothing to resume, or the resume window lapsing), and
+   only there, so final screens and deferred sends still count
+   against the conversation that produced them.

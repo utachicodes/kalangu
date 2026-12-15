@@ -13,6 +13,17 @@ import { toUssdSafe } from "./budget/ussd.js";
 import type { Channel, InboundEvent, Outcome, RouteAgent } from "./channel.js";
 import { systemClock, type Clock } from "./clock.js";
 import {
+  checkCostCaps,
+  CostCapError,
+  countSmsSend,
+  ensureCostLedger,
+  exceedsSegmentCap,
+  mergeCostLedgers,
+  totalSegments,
+  zeroCostLedger,
+  type CostCaps,
+} from "./cost.js";
+import {
   DEFAULT_DETECTION_TIMEOUT_MS,
   DEFAULT_LANGUAGE_PRIORS,
   orderLanguages,
@@ -90,6 +101,12 @@ export interface AgentConfig<M = any> {
    * Default 5 minutes.
    */
   resumeWindowMs?: number;
+  /**
+   * Per-conversation cost caps (docs/cost-ledger-design.md). The ledger
+   * itself is always recorded and exposed on `Outcome.cost`; caps are
+   * opt-in and unset means uncapped.
+   */
+  cost?: CostCaps;
   /** Steps that handlers return but that aren't reachable from `start`. */
   steps?: readonly Step[];
   /**
@@ -177,6 +194,7 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
   if (!config.payments && steps.all().some((step) => step.type === "pay")) {
     throw new TypeError("This agent has a pay step but no `payments` config (provider, store, payeeName, policy)");
   }
+  checkCostCaps(config.cost);
   const resumeWindow = config.resumeWindowMs ?? DEFAULT_RESUME_WINDOW_MS;
   const deadlineMs = checkDeadline(config.deadlineMs ?? DEFAULT_DEADLINE_MS, logger);
   if (languageConfig?.detection && deadlineMs + languageConfig.detection.timeoutMs > DEADLINE_MAX_MS) {
@@ -236,6 +254,7 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
     background,
     deadlineMs,
     smsSender,
+    costCaps: config.cost,
   };
 
   /** Sends the outcome of a finished payment by SMS, from the pay step that started it. */
@@ -252,6 +271,7 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
     }
     const loaded = await store.load(payment.phone);
     const latest = loaded ?? freshRecord(payment.phone, payment.locale, clock.now());
+    const deliveryBase = loaded ? structuredClone(loaded) : null;
     const run = new TurnRun<M>(
       latest,
       sender,
@@ -262,7 +282,7 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
     // again, and never run onPaid or onFailed a second time.
     let text = appliedOutcome(latest, payment.id);
     if (text === undefined) {
-      const base = loaded ? structuredClone(loaded) : null;
+      const base = deliveryBase;
       const outcome = await run.paymentOutcome(step, payment);
       text = outcome.text;
       latest.channel = sender.id;
@@ -282,7 +302,21 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
     if (payment.status === "COMPLETED") {
       // A failed receipt never changes the payment (design §14, decision 7).
       try {
-        await sendWithRetry(sender, { to: payment.phone, text: run.receipt(payment) });
+        const receiptText = run.receipt(payment);
+        await sendWithRetry(sender, { to: payment.phone, text: receiptText });
+        // Count the receipt on a freshly loaded record: `latest` is
+        // stale by now and saving it whole would undo turns the user
+        // made while the outcome was being delivered.
+        const current = await store.load(payment.phone);
+        if (current) {
+          const currentBase = structuredClone(current);
+          countSmsSend(ensureCostLedger(current), receiptText);
+          if (!(await saveMerged(store, currentBase, current, { background: true }))) {
+            logger.warn("Receipt cost could not be saved to the session", {
+              phone: mask(payment.phone),
+            });
+          }
+        }
       } catch (err) {
         logger.error("Receipt could not be sent", { payment: payment.id, error: describeError(err) });
       }
@@ -330,7 +364,11 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
       // payment outcome or deferred answer saved while it ran.
       const base = loaded ? structuredClone(loaded) : null;
       const record = loaded ?? freshRecord(event.phone, catalog.defaultLocale, now);
-      if (loaded && now - loaded.updatedAt > resumeWindow) resetPosition(record);
+      ensureCostLedger(record);
+      if (loaded && now - loaded.updatedAt > resumeWindow) {
+        resetPosition(record);
+        record.cost = zeroCostLedger();
+      }
       if (record.deferred && now - record.deferred.since > DEFERRAL_TTL_MS) record.deferred = null;
       const newGatewaySession =
         channel.live &&
@@ -360,6 +398,7 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
           end: true,
           stepId: null,
           deferred: false,
+          cost: { ...ensureCostLedger(record) },
         };
       }
 
@@ -381,6 +420,14 @@ function buildAgent<M>(config: AgentConfig<M> & { sessionStore: SessionStore }):
         step: outcome.stepId,
         end: outcome.end,
         deferred: outcome.deferred,
+        ...(record.cost
+          ? {
+              costSmsSent: record.cost.smsSent,
+              costSegments: totalSegments(record.cost),
+              costModelCalls: record.cost.modelCalls,
+              costHandlerCalls: record.cost.handlerCalls,
+            }
+          : {}),
       });
       return outcome;
     },
@@ -506,6 +553,10 @@ interface RunDeps<M> {
   deadlineMs: number;
   /** The channel deferred answers go out on. */
   smsSender: Channel | undefined;
+  costCaps: CostCaps | undefined;
+  /** Deferred delivery counts its send itself (with drop-not-screen
+   *  semantics), so the render inside it must neither count nor cap. */
+  suppressCostCounting?: boolean;
   /** Resolves once this turn's record has been saved. */
   saved: Promise<void>;
 }
@@ -589,12 +640,15 @@ class TurnRun<M> {
       const replay = event.inputs ?? (event.input !== "" ? [event.input] : []);
       if (replay.length === 0) {
         // A fresh dial: resume where a dropped session left off, or start over.
-        return shown ? this.display(shown) : await this.showStep(this.entry());
+        if (shown) return this.display(shown);
+        this.record.cost = zeroCostLedger();
+        return this.showStep(this.entry());
       }
       // The first replayed input would be taken as a language choice, which it is not:
       // ask the language first and drop the shortcut this once.
       if (this.needsLanguage()) return this.showStep(this.entry());
       // A dial string with choices in it: start from the top and replay them.
+      this.record.cost = zeroCostLedger();
       let outcome = await this.showStep(this.deps.steps.start);
       for (const input of replay) {
         const current = this.record.turn;
@@ -607,7 +661,10 @@ class TurnRun<M> {
       // Nothing is waiting for an answer: an SMS starts the flow from the top.
       return this.startFromMessage(event.input);
     }
-    if (!shown) return this.showStep(this.entry());
+    if (!shown) {
+      this.record.cost = zeroCostLedger();
+      return this.showStep(this.entry());
+    }
     return this.answer(shown, event.input);
   }
 
@@ -691,12 +748,33 @@ class TurnRun<M> {
 
   private async runHandler(handler: Handler, input: string, owner: Step): Promise<Outcome> {
     const ctx = this.context(input);
+    const ledger = ensureCostLedger(this.record);
+    ledger.handlerCalls += 1;
+    const started = this.deps.clock.now();
     const work = Promise.resolve().then(() => handler(input, ctx));
-    if (!this.channel.live) return this.finish(await work, owner);
-
-    const result = await this.race(work);
-    if (result.done) return this.finish(result.value, owner);
-    return this.defer(work, owner);
+    // Handler time is measured here, around the whole invocation,
+    // including any `ctx.modelCall` time inside it. On a deferral the
+    // late completion still lands on this record and is merged back
+    // by the delivery (mergeCostLedgers).
+    const timed = work.then(
+      (value) => {
+        ledger.handlerMs += Math.max(0, this.deps.clock.now() - started);
+        return value;
+      },
+      (err: unknown) => {
+        ledger.handlerMs += Math.max(0, this.deps.clock.now() - started);
+        throw err;
+      },
+    );
+    try {
+      if (!this.channel.live) return this.finish(await timed, owner);
+      const result = await this.race(timed);
+      if (result.done) return this.finish(result.value, owner);
+      return this.defer(timed, owner);
+    } catch (err) {
+      if (err instanceof CostCapError) return this.capOutcome();
+      throw err;
+    }
   }
 
   /** Settles with the handler's reply, or `{ done: false }` at the deadline. */
@@ -766,9 +844,11 @@ class TurnRun<M> {
     const ours = loaded === null || loaded.deferred?.since === deferral.since;
     if (ours) target.deferred = null;
 
+    target.cost = mergeCostLedgers(loaded?.cost, this.record.cost);
     const run = new TurnRun<M>(target, sender, { channel: sender.id, phone: event.phone, input: "" }, {
       ...deps,
       saved: Promise.resolve(),
+      suppressCostCounting: true,
     });
     let text = "";
     if (failure === undefined) {
@@ -778,12 +858,33 @@ class TurnRun<M> {
         failure = err;
       }
     }
+    let capNoticeText = false;
+    if (failure instanceof CostCapError) {
+      text = deps.catalog.translator(target.locale)("cost.capReached");
+      capNoticeText = true;
+      failure = undefined;
+    }
     if (failure !== undefined) {
       if (ours) resetPosition(target);
       text = deps.catalog.translator(target.locale)("common.error");
     }
     // A newer turn waiting for an answer keeps its place; the SMS still goes out.
     if (loaded && !ours && isWaiting(loaded)) copyPosition(loaded, target);
+    // Segment cap, checked before the deferred send. Over it, the whole
+    // answer is dropped (never cut) and logged: the user already holds
+    // the deferral screen. The cap notice itself is exempt (§7.1).
+    const ledger = ensureCostLedger(target);
+    const withheld = !capNoticeText && exceedsSegmentCap(ledger, deps.costCaps, text);
+    if (withheld) {
+      deps.logger.warn("Deferred answer withheld: segment cap reached", {
+        channel: sender.id,
+        phone: deps.mask(event.phone),
+        costSegments: totalSegments(ledger),
+      });
+    } else {
+      countSmsSend(ledger, text);
+      ledger.deferredSent += 1;
+    }
     target.channel = sender.id;
     target.updatedAt = deps.clock.now();
     if (!(await saveMerged(deps.store, base, target, { background: true }))) {
@@ -798,7 +899,7 @@ class TurnRun<M> {
         error: describeError(failure),
       });
     }
-    await sender.send?.({ to: event.phone, text });
+    if (!withheld) await sender.send?.({ to: event.phone, text });
     deps.logger.info(failure === undefined ? "Deferred answer sent" : "Deferred apology sent", {
       channel: sender.id,
       phone: deps.mask(event.phone),
@@ -858,6 +959,10 @@ class TurnRun<M> {
    * until it is made (docs/first-message-design.md §4, §5).
    */
   private async startFromMessage(input: string): Promise<Outcome> {
+    // An SMS that answers nothing waiting starts a new conversation: its
+    // ledger starts from zero. A deferred answer still in flight was
+    // handled above (run() returns the notice first), so no count is lost.
+    this.record.cost = zeroCostLedger();
     const entry = this.entry();
     const message = this.deps.onMessage ? input.trim() : "";
     if (entry.type === "language") {
@@ -1135,7 +1240,18 @@ class TurnRun<M> {
 
   private async runPayTarget(target: PayTarget, outcome: PaymentOutcome, owner: Step): Promise<Outcome> {
     if (isStep(target)) return this.showStep(target);
-    const reply = await target(outcome, this.context(""));
+    const ledger = ensureCostLedger(this.record);
+    ledger.handlerCalls += 1;
+    const started = this.deps.clock.now();
+    let reply: Reply;
+    try {
+      reply = await target(outcome, this.context(""));
+    } catch (err) {
+      ledger.handlerMs += Math.max(0, this.deps.clock.now() - started);
+      if (err instanceof CostCapError) return this.capOutcome();
+      throw err;
+    }
+    ledger.handlerMs += Math.max(0, this.deps.clock.now() - started);
     if ((reply === undefined || reply === null) && this.fallbackFor(owner) === owner) {
       // "Back to the menu above" would land on this same pay step and offer the payment
       // again (a root pay step has no menu above it). End with a plain message instead.
@@ -1213,12 +1329,57 @@ class TurnRun<M> {
       this.deps.logger.warn(warning, { channel: channel.id, step: record.stepId });
     }
 
+    // SMS cost is counted on the exact rendered text this channel is
+    // about to send, split by encoding. The segment cap is checked
+    // before counting: over it, the whole message is withheld and the
+    // caller gets the cap screen instead (docs/cost-ledger-design.md
+    // §3.4, as decided in §7.1: the notice itself is exempt, so the
+    // user always gets an explicit ending). USSD screens send no SMS
+    // and are never counted here.
+    if (channel.kind === "sms" && !this.deps.suppressCostCounting) {
+      const ledger = ensureCostLedger(record);
+      if (exceedsSegmentCap(ledger, this.deps.costCaps, rendered.text)) {
+        return this.capOutcome();
+      }
+      countSmsSend(ledger, rendered.text);
+    }
+
     const stepId = record.stepId;
     record.page = rendered.page;
     if (rendered.end) resetPosition(record);
     else record.turn = turn;
 
-    return { text: rendered.text, end: rendered.end, stepId, deferred: false };
+    return {
+      text: rendered.text,
+      end: rendered.end,
+      stepId,
+      deferred: false,
+      ...(record.cost ? { cost: { ...record.cost } } : {}),
+    };
+  }
+
+  /** The cap screen: a final say turn that ends the conversation. Its
+   *  own segments are counted but exempt from the cap check, so the
+   *  ending is always explicit and never repeated. */
+  private capOutcome(): Outcome {
+    const { record, channel } = this;
+    const rendered: Rendered = channel.render(
+      { kind: "say", text: this.t("cost.capReached") },
+      { t: this.t, page: 0, turnId: record.turnId ?? 0 },
+    );
+    const ledger = ensureCostLedger(record);
+    if (channel.kind === "sms" && !this.deps.suppressCostCounting) {
+      countSmsSend(ledger, rendered.text);
+    }
+    const stepId = record.stepId;
+    resetPosition(record);
+    return {
+      text: rendered.text,
+      end: true,
+      stepId,
+      deferred: false,
+      cost: { ...ledger },
+    };
   }
 
   private pagesOf(turn: Turn): number {
@@ -1282,6 +1443,15 @@ class TurnRun<M> {
       t: (key, vars) => this.t(key, vars),
       get model() {
         return deps.modelFor(record.locale);
+      },
+      async modelCall<T>(run: () => Promise<T>): Promise<T> {
+        const ledger = ensureCostLedger(record);
+        const max = deps.costCaps?.maxModelCallsPerConversation;
+        if (max !== undefined && ledger.modelCalls >= max) {
+          throw new CostCapError(`Model call cap reached (${max} per conversation)`);
+        }
+        ledger.modelCalls += 1;
+        return run();
       },
       logger: deps.logger,
     };
@@ -1353,7 +1523,7 @@ async function saveMerged(
   return false;
 }
 
-const MERGE_SKIP = new Set(["data", "version", "paymentOutcomes", ...POSITION_KEYS]);
+const MERGE_SKIP = new Set(["data", "version", "paymentOutcomes", "cost", ...POSITION_KEYS]);
 
 /**
  * A three-way merge of sessions: `theirs`, saved meanwhile, with `mine`'s
@@ -1393,6 +1563,22 @@ function mergeSessions(
   // on a question; a conversation that ended takes the delivery's follow-up.
   const moved = (r: Partial<SessionRecord>) => POSITION_KEYS.some((k) => !same(field(r, k), field(from, k)));
   if (moved(mine) && (!background || !moved(theirs) || !isWaiting(theirs))) copyPosition(mine, out);
+
+  // Cost counters only grow within a conversation, so when both sides
+  // moved them the larger side wins for a background delivery; a live
+  // turn's own counts win outright, as with other fields. A reset
+  // (mine back at zero from a base that had counts) is a change only
+  // mine made and is kept either way.
+  const baseCost = from.cost;
+  const mineCost = mine.cost;
+  const theirsCost = theirs.cost;
+  if (mineCost && !same(mineCost, baseCost)) {
+    if (!background || !theirsCost || same(theirsCost, baseCost)) {
+      out.cost = structuredClone(mineCost);
+    } else {
+      out.cost = mergeCostLedgers(theirsCost, mineCost);
+    }
+  }
 
   const outcomes = [...(theirs.paymentOutcomes ?? [])];
   for (const o of mine.paymentOutcomes ?? []) if (!outcomes.some((t) => t.id === o.id)) outcomes.push(o);

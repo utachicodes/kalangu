@@ -3,6 +3,8 @@
  * gateway's session id, so a dropped USSD session resumes on redial.
  */
 
+import type { CostLedger } from "./cost.js";
+import { zeroCostLedger } from "./cost.js";
 import type { Turn } from "./turns.js";
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -79,6 +81,14 @@ export interface SessionRecord {
   paymentOutcomes?: Array<{ id: string; text: string }>;
   /** Set while a deferred answer is still being produced. */
   deferred: { since: number } | null;
+  /**
+   * Per-conversation cost counters (docs/cost-ledger-design.md): plain
+   * counts, no text. Absent on records stored before the ledger
+   * existed; treated as all-zero and written back on the next save.
+   * Reset when a new conversation starts, not when one ends, so the
+   * totals survive final screens and deferred sends.
+   */
+  cost?: CostLedger;
   updatedAt: number;
   /**
    * An opaque, random token for the turn on screen: a positive integer, new
@@ -171,6 +181,7 @@ export function freshRecord(phone: string, locale: string, now: number): Session
     data: {},
     channel: null,
     deferred: null,
+    cost: zeroCostLedger(),
     updatedAt: now,
     gatewaySessionId: null,
   };

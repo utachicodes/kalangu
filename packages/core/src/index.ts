@@ -71,6 +71,8 @@ export type { LogFields, LogLevel, Logger } from "./logger.js";
 export { NotSupportedError, foldForMatch, interpret, renderSms, renderUssd } from "./render.js";
 export type { ChannelKind, InterpretContext, Interpretation, RenderContext, Rendered } from "./render.js";
 export { SessionConflictError, freshRecord, memoryStore } from "./session.js";
+export { CostCapError, countSmsSend, ensureCostLedger, exceedsSegmentCap, mergeCostLedgers, totalSegments, zeroCostLedger } from "./cost.js";
+export type { CostCaps, CostLedger } from "./cost.js";
 export { checkSessionStore } from "./storeChecks.js";
 export type { CheckSessionStoreOptions, StoreProblem } from "./storeChecks.js";
 export { checkModel } from "./modelChecks.js";

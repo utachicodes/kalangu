@@ -4,6 +4,14 @@
  * screens and an SMS-style channel whose "sending" lands in the phone's inbox.
  */
 import { smsChannel, ussdChannel } from "@kalangu/core";
+/** A ledger worth showing on a screen: something was spent (SMS sent,
+ *  a model called, a deferred answer delivered). Handler calls alone
+ *  stay off screens so plain conversations look exactly as they did
+ *  before; the full ledger is still on `Outcome.cost` and the record. */
+function hasCost(cost) {
+    return (cost !== undefined &&
+        (cost.smsSent > 0 || cost.modelCalls > 0 || cost.deferredSent > 0));
+}
 export const SIM_USSD_CHANNEL = "sim-ussd";
 export const SIM_SMS_CHANNEL = "sim-sms";
 export class SimPhone {
@@ -92,10 +100,13 @@ export class SimPhone {
         this.fakeProvider.deliverCallback(id, status);
         await this.agent.payments.settle(id);
     }
-    /** Sends an SMS to the agent; its reply, if any, lands in the inbox. */
+    /** Sends an SMS to the agent; its reply, if any, lands in the inbox.
+     *  Returns the reply screen (with the ledger after it) for callers
+     *  that want the conversation totals. */
     async sendSms(text) {
         const outcome = await this.agent.handle({ channel: SIM_SMS_CHANNEL, phone: this.number, input: text });
         this.receive(outcome.text);
+        return { text: outcome.text, end: outcome.end, ...(hasCost(outcome.cost) ? { cost: outcome.cost } : {}) };
     }
     /** Calls `listener` for every SMS that arrives. Returns an unsubscribe function. */
     onSms(listener) {
@@ -118,7 +129,7 @@ export class SimPhone {
         });
         if (outcome.end)
             this.session = null;
-        return { text: outcome.text, end: outcome.end };
+        return { text: outcome.text, end: outcome.end, ...(hasCost(outcome.cost) ? { cost: outcome.cost } : {}) };
     }
     receive(text) {
         const sms = { from: this.sender, text, at: new Date() };

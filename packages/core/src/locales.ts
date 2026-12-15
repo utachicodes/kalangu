@@ -18,6 +18,7 @@ export type MessageKey =
   | "common.expiredChoice"
   | "common.language"
   | "common.suggestLanguage"
+  | "cost.capReached"
   | "payments.confirm"
   | "payments.confirmNoReason"
   | "payments.pinPrompt"
@@ -54,6 +55,7 @@ export const en: Messages = {
   "common.expiredChoice": "That choice has expired.",
   "common.language": "Language",
   "common.suggestLanguage": "Continue in {language}?",
+  "cost.capReached": "This conversation has reached its message limit. Please dial again later or visit the clinic.",
   "payments.confirm": "Pay {amount} {currency} to {payee} for {reason}?",
   "payments.confirmNoReason": "Pay {amount} {currency} to {payee}?",
   "payments.pinPrompt": "You will receive a prompt to enter your PIN.",
@@ -89,6 +91,7 @@ export const fr: Messages = {
   "common.expiredChoice": "Ce choix a expiré.",
   "common.language": "Langue",
   "common.suggestLanguage": "Continuer en {language} ?",
+  "cost.capReached": "Cette conversation a atteint sa limite de messages. Veuillez rappeler plus tard ou passer a la clinique.",
   "payments.confirm": "Payer {amount} {currency} à {payee} pour {reason} ?",
   "payments.confirmNoReason": "Payer {amount} {currency} à {payee} ?",
   "payments.pinPrompt": "Vous allez recevoir une demande de saisie de votre code PIN.",
