@@ -161,6 +161,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- README and the CI matrix comment said the test suite needs Node 22.12;
+  CONTRIBUTING and the Ndiédieng example require 22.13. They now all say
+  22.13 (issue #141).
 - Clinic tests on Windows CI: the file-backed SQLite tests took 7.5 s and
   10.7 s on the Windows runner on 10 Dec 2026, over Vitest's 5 s default,
   while the in-memory test in the same file took 6 ms. The clinic examples
