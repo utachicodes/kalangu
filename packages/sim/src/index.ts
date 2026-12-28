@@ -13,6 +13,14 @@ export type {
   TranscriptEvent,
   TranscriptSnapshotOptions,
 } from "./transcript.js";
+export { parseSessionBundle, recordSession, replay } from "./bundle.js";
+export type {
+  BundleEvent,
+  RecordSessionOptions,
+  ReplayOptions,
+  ReplayResult,
+  SessionBundle,
+} from "./bundle.js";
 export type { TerminalInput, TerminalOptions, TerminalOutput } from "./terminal.js";
 
 export { createFakeProvider } from "./payments/fakeProvider.js";

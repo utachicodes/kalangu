@@ -166,6 +166,15 @@ above).
   deferral
 - [x] 7. `enqueue` default on SMS send (proposed: omit unless configured)
 
+## After v0.1: field support
+
+- [x] Session bundles in the simulator: record a redacted conversation and
+  replay it against an agent (issue #117, first step)
+- [ ] Build a bundle from a deployed agent's turns, not only from a simulated
+  phone: what field support needs when the report comes from a real line.
+  Where the unredacted turns would be held, and for how long, needs a design
+  note first
+
 ## Version 0.2: payments (do not rush; money code needs care)
 
 - [x] Draft the design: [docs/payments-design.md](docs/payments-design.md)

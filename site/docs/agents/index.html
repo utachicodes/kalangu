@@ -369,6 +369,10 @@ phone.hangUp();                  // dial again to resume
 phone.onSms((sms) =&gt; console.log(sms.text));
 </code></pre>
 <p><code>runTerminal(agent, { code })</code> gives you the same phone in a terminal.</p>
+<p><code>recordSession</code> saves one conversation as a redacted bundle that can be sent
+to a developer, and <code>replay</code> runs it against an agent and shows the screens
+that differ. What is masked, and what is not, is in the
+<a href="https://github.com/utachicodes/kalangu/blob/main/packages/sim/README.md" rel="noopener"><code>@kalangu/sim</code> README</a>.</p>
 <h2 id="before-production">Before production<a class="anchor" href="#before-production" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>A durable <code>sessionStore</code> (atomic, if you take payments).</li>
