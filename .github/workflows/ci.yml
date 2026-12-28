@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The test runner needs Node 22.12+; the packages themselves support 20+.
+        # The test runner needs Node 22.13+; the packages themselves support 20+.
         node: [22, 24]
     steps:
       - uses: actions/checkout@v7

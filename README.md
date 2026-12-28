@@ -133,7 +133,7 @@ To run the same example against Africa's Talking's real gateway, in their
 free sandbox with their phone simulator, follow
 [docs/sandbox-guide.md](docs/sandbox-guide.md).
 
-The packages run on Node 20 or later; the test suite needs Node 22.12 or
+The packages run on Node 20 or later; the test suite needs Node 22.13 or
 later. Requires Bun. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## A real use case: Ndiédieng
