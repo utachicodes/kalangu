@@ -162,10 +162,10 @@ export async function replay(
 ): Promise<ReplayResult> {
   const { number, sender, code, maxScreenChars } = bundle.phone;
   // The masked number with zeros: same country, so the same language order.
+  // No regex: the number comes from a file, and a backtracking one can stall.
+  const hidden = number.indexOf("•");
   const phone = createPhone(agent, {
-    phone: number.replace(/^([^•]*)(•+)(.*)$/, (_all, head: string, dots: string, tail: string) =>
-      head + "0".repeat(dots.length + tail.length),
-    ),
+    phone: hidden < 0 ? number : number.slice(0, hidden) + "0".repeat(number.length - hidden),
     sender,
     ...(code !== undefined ? { code } : {}),
     ...(maxScreenChars !== undefined ? { maxScreenChars } : {}),

@@ -165,6 +165,25 @@ describe("session bundles (issue #117)", () => {
     expect(stepTexts(bundle).join("\n")).not.toContain("Coumba");
   });
 
+  it("replays with the masked number's digits as zeros", async () => {
+    const start = say("ok");
+    const bundle = await recordSession(phoneFor(start), [dial]);
+    let seen = "";
+    const spy = agent(ask("?", () => "ok"));
+    const handle = spy.withChannels.bind(spy);
+    spy.withChannels = (channels) => {
+      const wired = handle(channels);
+      const run = wired.handle.bind(wired);
+      wired.handle = (request) => {
+        seen = request.phone;
+        return run(request);
+      };
+      return wired;
+    };
+    await replay(bundle, spy);
+    expect(seen).toBe("+254000000000");
+  });
+
   it("refuses text that is not a bundle", () => {
     const phone = '"version":1,"phone":{"number":"a","sender":"b"}';
     expect(() => parseSessionBundle(`{${phone},"events":[{"kind":"toString"}]}`)).toThrow(/no known kind/);
