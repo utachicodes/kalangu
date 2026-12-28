@@ -161,6 +161,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Dependabot: the npm update block uses the `bun` ecosystem (issue #142).
+  The `npm_and_yarn` job looked for a lockfile it could not find after the
+  Bun migration and failed every week. The `@types/node` major ignore and
+  the `dev-tools` group are unchanged.
+
 - Clinic tests on Windows CI: the file-backed SQLite tests took 7.5 s and
   10.7 s on the Windows runner on 10 Dec 2026, over Vitest's 5 s default,
   while the in-memory test in the same file took 6 ms. The clinic examples
