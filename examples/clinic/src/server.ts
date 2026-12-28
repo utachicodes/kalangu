@@ -10,9 +10,9 @@
  */
 
 import { createServer, type IncomingMessage } from "node:http";
-import { allowOnly, forwardedFor, secretPath } from "./callbackGuard.js";
 import { africasTalkingSms } from "@kalangu/sms";
 import { africasTalkingUssd } from "@kalangu/ussd";
+import { allowOnly, BodyTooLargeError, forwardedFor, MAX_CALLBACK_BODY_BYTES, readBody, rejectBeforeBody, secretPath } from "./callbackGuard.js";
 import { createClinic } from "./clinic.js";
 import { nurseFromEnv } from "./nurses.js";
 import { sqliteSessionStore } from "./sqliteStore.js";
@@ -58,12 +58,29 @@ const handle = allowedIps.length ? allowOnly(clinic.requestHandler, { ips: allow
 
 createServer(async (req, res) => {
   try {
-    const response = await handle(await toRequest(req, port));
+    const early = rejectBeforeBody(req, {
+      ...(secret ? { secret } : {}),
+      ...(allowedIps.length ? { allowedIps } : {}),
+    });
+    if (early) {
+      req.resume();
+      res.writeHead(early.status, Object.fromEntries(early.headers));
+      res.end(Buffer.from(await early.arrayBuffer()));
+      return;
+    }
+
+    const method = req.method ?? "GET";
+    const body = method === "GET" || method === "HEAD" ? Buffer.alloc(0) : await readBody(req, MAX_CALLBACK_BODY_BYTES);
+    const response = await handle(toRequest(req, port, body));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (err) {
+    if (err instanceof BodyTooLargeError) {
+      if (!res.headersSent) res.writeHead(413, { "content-type": "text/plain" }).end("Payload too large");
+      return;
+    }
     console.error(err);
-    res.writeHead(500).end();
+    if (!res.headersSent) res.writeHead(500).end();
   }
 }).listen(port, () => {
   console.log(`Clinic agent listening on http://localhost:${port} (${sandbox ? "sandbox" : "live"})`);
@@ -74,9 +91,7 @@ createServer(async (req, res) => {
   if (allowedIps.length) console.log(`Only ${allowedIps.length} allowed address(es) can call, read from X-Forwarded-For.`);
 });
 
-async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+function toRequest(req: IncomingMessage, port: number, body: Buffer): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (typeof value === "string") headers.set(name, value);
@@ -86,6 +101,6 @@ async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
   return new Request(`http://localhost:${port}${req.url ?? "/"}`, {
     method,
     headers,
-    ...(method === "GET" || method === "HEAD" ? {} : { body: Buffer.concat(chunks) }),
+    ...(method === "GET" || method === "HEAD" ? {} : { body }),
   });
 }

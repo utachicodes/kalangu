@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The clinic and Ndiédieng example servers now enforce a 64 KiB request
+  body limit while reading and check the callback secret and, for the
+  clinic, the allowed caller address before buffering the body. Oversized
+  bodies return 413 and are not read to completion. Requests that fail
+  the secret or address check are rejected before any body is buffered.
+
 ### Added
 
 - Bun replaces pnpm as the package manager: `bun.lock` replaces
