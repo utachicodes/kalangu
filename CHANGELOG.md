@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Example servers (clinic and Ndiédieng) refuse callback bodies over
+  64 KiB with a 413 instead of buffering them before the secret-path and
+  IP checks run (issue #143). The clinic server also reads an optional
+  `HOST` to bind a single address, for use behind a reverse proxy.
 - Bun replaces pnpm as the package manager: `bun.lock` replaces
   `pnpm-lock.yaml`, workspaces move into `package.json`, and root
   scripts run each package's build, test, and typecheck in
