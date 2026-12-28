@@ -2,7 +2,7 @@
  * A nurse model that asks Google's Gemini API.
  *
  *   GEMINI_API_KEY=...   (from your shell, never from a file in this repository)
- *   GEMINI_MODEL=gemini-3.5-flash-lite pnpm demo
+ *   GEMINI_MODEL=gemini-3.5-flash-lite bun run demo
  *
  * Kalangu itself knows nothing about Gemini: this is the whole integration, an
  * object whose `answer` the handler calls. Only the question and the nurse's

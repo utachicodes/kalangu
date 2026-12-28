@@ -1,8 +1,8 @@
 /**
  * The Ndiédieng prototype, served with Node's http module.
  *
- *   pnpm build && pnpm --filter @kalangu/example-ndiedieng build:web
- *   pnpm --filter @kalangu/example-ndiedieng start      # then open http://localhost:3000
+ *   bun run build && bun run --cwd examples/ndiedieng build:web
+ *   bun run --cwd examples/ndiedieng start      # then open http://localhost:3000
  *
  * It serves the same page as the website (site/ndiedieng), talking to this
  * server's API instead of running the prototype in the browser.
@@ -93,7 +93,7 @@ async function staticFile(path: string): Promise<Response> {
     }
     return new Response(body, { headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream" } });
   } catch {
-    return new Response(path === "/" ? "Build the page first: pnpm --filter @kalangu/example-ndiedieng build:web" : "Not found", { status: 404 });
+    return new Response(path === "/" ? "Build the page first: bun run --cwd examples/ndiedieng build:web" : "Not found", { status: 404 });
   }
 }
 

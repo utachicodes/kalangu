@@ -19,7 +19,7 @@ describe("the chiefs' strings", () => {
     expect(fill("{code} ({what})", { code: "S-0001" })).toBe("S-0001 ({what})");
   });
 
-  it("keeps wolof-review.csv in step (pnpm --filter @kalangu/example-ndiedieng wolof:sheet)", () => {
+  it("keeps wolof-review.csv in step (bun run --cwd examples/ndiedieng wolof:sheet)", () => {
     const file = readFileSync(new URL("../wolof-review.csv", import.meta.url), "utf8");
     expect(file).toBe(reviewSheet());
   });

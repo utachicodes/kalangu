@@ -1,5 +1,5 @@
 /**
- * `pnpm demo`: the clinic agent on a simulated keypad phone. No gateway
+ * `bun run demo`: the clinic agent on a simulated keypad phone. No gateway
  * account, no API key, no network.
  */
 

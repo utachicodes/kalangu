@@ -1,7 +1,7 @@
 /**
  * The clinic agent on Africa's Talking, served with Node's http module.
  *
- *   AT_USERNAME=sandbox AT_API_KEY=... AT_SANDBOX=1 pnpm --filter @kalangu/example-clinic start
+ *   AT_USERNAME=sandbox AT_API_KEY=... AT_SANDBOX=1 bun run --cwd examples/clinic start
  *
  * Point the USSD callback at /ussd (and /ussd/end), incoming SMS at /sms and
  * delivery reports at /sms/delivery. Callbacks are not signed. In

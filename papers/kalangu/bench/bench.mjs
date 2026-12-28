@@ -1,5 +1,5 @@
 // Measurements for the Kalangu paper, run on the built packages:
-//   pnpm build && node papers/kalangu/bench/bench.mjs > papers/kalangu/bench/results.json
+//   bun run build && node papers/kalangu/bench/bench.mjs > papers/kalangu/bench/results.json
 // A: fixed-menu USSD latency through the full Ndiédieng agent (SQLite on disk)
 // B: deferral of a slow model past the USSD deadline, and an in-time answer
 // C: SMS encoding of every message in the built-in and draft locales

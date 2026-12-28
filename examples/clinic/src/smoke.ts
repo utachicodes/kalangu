@@ -1,5 +1,5 @@
 /**
- * `pnpm smoke`: runs the compiled packages end to end without the test
+ * `bun run smoke`: runs the compiled packages end to end without the test
  * runner, so CI can check them on the oldest supported Node version.
  */
 

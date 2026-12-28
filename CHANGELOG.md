@@ -145,6 +145,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Docs, templates and hint strings no longer tell contributors to run pnpm
+  (the repo has used Bun since #137): the PR and bug templates, the VS Code
+  settings, the example header comments, the Ndiédieng "Build the page
+  first" 404 hint, `TODO.md`, the bench script header and the landing page's
+  clone-and-run line now give `bun run` equivalents. A script test fails if a
+  tracked file other than the changelog mentions pnpm again (#140).
 - Docs: the payments design and the README no longer say that no payment
   code exists. The engine, policy layer, payment store, provider port and
   fake provider are built and tested; the pawaPay adapter still waits for

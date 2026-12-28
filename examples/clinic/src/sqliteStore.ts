@@ -4,7 +4,7 @@
  * writing a store on any database: every versioned save is one statement, so
  * two processes sharing the file can never both win.
  *
- *   SESSION_DB=sessions.db pnpm --filter @kalangu/example-clinic start
+ *   SESSION_DB=sessions.db bun run --cwd examples/clinic start
  *
  * Checked against the contract with `checkSessionStore` (test/sqliteStore.test.ts).
  */
