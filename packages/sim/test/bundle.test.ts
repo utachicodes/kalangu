@@ -119,7 +119,58 @@ describe("session bundles (issue #117)", () => {
     expect(stepTexts(bundle).at(-1)).toBe("Thanks Xxx Xxxxxx");
   });
 
+  it.each([
+    ["without its punctuation", "Aminata!", (t: string) => t.replace("!", ""), "Aminata"],
+    ["with thousands separators", "250000", (t: string) => Number(t).toLocaleString("en-US"), "250,000"],
+    ["with its spaces removed", "12 34 56", (t: string) => t.replaceAll(" ", ""), "123456"],
+  ])("hides typed text repeated %s", async (_name, typed, echo, leak) => {
+    const start = ask("Value?", (value: string) => `Got ${echo(value)} now`);
+    const bundle = await recordSession(phoneFor(start), [dial, press(typed)]);
+    expect(stepTexts(bundle).at(-1)).not.toContain(leak);
+  });
+
+  it("applies the mask list and number masking to a choice typed as its label", async () => {
+    const start = menu("Who?", [
+      { label: "Fatou Sow", to: say("ok") },
+      { label: "0771112233", to: say("ok") },
+    ]);
+    const named = await recordSession(phoneFor(start), [dial, press("fatou sow")], { mask: ["fatou"] });
+    expect(named.events[1]).toMatchObject({ input: "[masked] sow", masked: true });
+    const numbered = await recordSession(phoneFor(start), [dial, press("0771112233")]);
+    expect(JSON.stringify(numbered)).not.toContain("0771112233");
+  });
+
+  it("hides a masked name as a USSD screen spells it", async () => {
+    const start = say("Hello Ndiogou Ka.");
+    const bundle = await recordSession(phoneFor(start), [dial], { mask: ["Ndiogou Kâ"] });
+    expect(stepTexts(bundle)).toEqual(["Hello [masked]."]);
+  });
+
+  it("hides pieces of a typed word that is cut mid-word across screens", async () => {
+    const start = ask("Email?", (email: string) => `Your email is ${email} ok`);
+    const phone = createPhone(agent(start), { phone: PHONE, code: CODE, maxScreenChars: 40 });
+    const email = "aminata.ndiaye.diallo@example-company.sn";
+    const bundle = await recordSession(phone, [dial, press(email), press("98"), press("98")]);
+    expect(stepTexts(bundle).join("\n")).not.toMatch(/aminata|diallo|ompany/);
+  });
+
+  it("still hides a single word on the last page when it is shown again", async () => {
+    // A long question, not a final answer: its last page can be shown again.
+    const next = ask(`${"and then ".repeat(8)}Coumba. Again?`, () => "ok");
+    const start = ask("Name?", () => next);
+    const app = createAgent({ start, steps: [next], channels: [], logger: silentLogger });
+    const phone = createPhone(app, { phone: PHONE, code: CODE, maxScreenChars: 60 });
+    const bundle = await recordSession(phone, [dial, press("Coumba Sarr"), press("98"), { type: "hangUp" }, dial]);
+    expect(bundle.events.at(-1)).not.toMatchObject({ screen: { end: true } });
+    expect(stepTexts(bundle).join("\n")).not.toContain("Coumba");
+  });
+
   it("refuses text that is not a bundle", () => {
+    const phone = '"version":1,"phone":{"number":"a","sender":"b"}';
+    expect(() => parseSessionBundle(`{${phone},"events":[{"kind":"toString"}]}`)).toThrow(/no known kind/);
+    expect(() => parseSessionBundle('{"version":1,"phone":{"number":"a","sender":"b","code":1},"events":[]}')).toThrow(
+      /phone.code/,
+    );
     expect(() => parseSessionBundle("{}")).toThrow(/version 1/);
     expect(() => parseSessionBundle('{"version":1,"phone":{"number":"a","sender":"b"},"events":[{"kind":"x"}]}')).toThrow(
       /no known kind/,

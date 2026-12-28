@@ -99,7 +99,8 @@ Redaction happens while the bundle is built:
 A bundle is not anonymous, so read it before sharing it. The agent's own
 words are kept, and they can tell what was asked. A single typed word that a
 screen repeats on its own (the first name out of a full name) can stay, as
-can typed text under three characters. A replay needs an empty session
+can typed text under three characters. A name in `mask`, or a number the
+agent holds, that is split across two screens can stay too. A replay needs an empty session
 store, and timings are recorded but not reproduced. Where an answer depends
 on the words typed, a masked bundle replays differently.
 

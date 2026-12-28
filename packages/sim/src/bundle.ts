@@ -86,6 +86,8 @@ export async function recordSession(
     secrets.sort((a, b) => b.length - a.length);
     return shape(text);
   };
+  /** A longer screen is being paged through, so typed text can be cut anywhere. */
+  let paging = false;
   /** The last screen and SMS the phone showed: what a typed word may answer. */
   let screenShown = "";
   let smsShown = "";
@@ -96,7 +98,8 @@ export async function recordSession(
     if (keepFreeText) {
       return hideListed(typed.replace(NUMBER, (found) => (isDate(found) ? found : secret(found))));
     }
-    if (typed === "" || offered(typed, screenShown) || offered(typed, smsShown)) return typed;
+    // A choice is kept, but not a number or a listed word inside its label.
+    if (typed === "" || offered(typed, screenShown) || offered(typed, smsShown)) return redact(typed);
     return secret(typed);
   };
   const clean = (text: string, page = false): string => redact(hideEchoes(text, secrets, page));
@@ -122,9 +125,14 @@ export async function recordSession(
         ? { ...event, code: hideInCode(event.code, phone.code, input) }
         : { ...event, input: input(event.input) };
     screenShown = event.screen.text;
+    // The last page has no "More" line, and can be shown again (a wrong key,
+    // a redial), so paging lasts until the session ends.
+    const more = /^98\. /mu.test(event.screen.text);
+    const page = paging || more;
+    paging = page && (more || !event.screen.end);
     return {
       ...step,
-      screen: { text: clean(event.screen.text, isPage(event)), end: event.screen.end },
+      screen: { text: clean(event.screen.text, page), end: event.screen.end },
       ...(masked ? { masked } : {}),
     };
   });
@@ -216,12 +224,17 @@ export function parseSessionBundle(json: string): SessionBundle {
   if (!isRecord(phone) || typeof phone["number"] !== "string" || typeof phone["sender"] !== "string") {
     return bad("phone needs a number and a sender");
   }
+  if (phone["code"] !== undefined && typeof phone["code"] !== "string") return bad("phone.code must be text");
+  if (phone["maxScreenChars"] !== undefined && typeof phone["maxScreenChars"] !== "number") {
+    return bad("phone.maxScreenChars must be a number");
+  }
   const events = value["events"];
   if (!Array.isArray(events)) return bad("events must be a list");
   events.forEach((event: unknown, index) => {
-    const field = isRecord(event)
-      ? { dial: "code", press: "input", "sms-out": "text", "sms-in": "text", "hang-up": null }[String(event["kind"])]
-      : undefined;
+    const fields = { dial: "code", press: "input", "sms-out": "text", "sms-in": "text", "hang-up": null };
+    const kind = isRecord(event) ? String(event["kind"]) : "";
+    // hasOwn: "toString" is not a kind.
+    const field = Object.hasOwn(fields, kind) ? fields[kind as keyof typeof fields] : undefined;
     if (!isRecord(event) || field === undefined) return bad(`event ${index} has no known kind`);
     if (field !== null && typeof event[field] !== "string") return bad(`event ${index} needs "${field}"`);
     if (event["kind"] === "dial" || event["kind"] === "press") {
@@ -332,7 +345,8 @@ function maskList(mask: readonly (string | RegExp)[]): (text: string) => string 
     .filter((m) => m !== "")
     .map((m) =>
       typeof m === "string"
-        ? new RegExp(escapeRegExp(m), "giu")
+        ? // As written, and as a USSD screen may show it: "Kâ" as "Ka".
+          new RegExp([...spellings(m)].map(flexible).join("|"), "giu")
         : new RegExp(m.source, m.flags.includes("g") ? m.flags : `${m.flags}g`),
     );
   return (text) => patterns.reduce((out, pattern) => out.replace(pattern, "[masked]"), text);
@@ -359,11 +373,6 @@ function shape(text: string): string {
     .replace(/[\p{L}\p{Nd}]/gu, (c) => (/\p{Nd}/u.test(c) ? "0" : /[\p{Lu}\p{Lt}]/u.test(c) ? "X" : "x"));
 }
 
-/** Whether a step shows one page of a longer screen, which can cut typed text anywhere. */
-function isPage(event: Extract<BundleEvent, { screen: Screen }>): boolean {
-  return /^98\. /mu.test(event.screen.text) || (event.kind === "press" && event.input === "98");
-}
-
 /**
  * Hides typed text that a screen or SMS repeats, in any case, spacing or
  * accent form the agent or a USSD screen may show. Text under 3 characters
@@ -376,20 +385,65 @@ function hideEchoes(text: string, secrets: readonly string[], page: boolean): st
   for (const secret of secrets) {
     const typed = secret.trim();
     if (typed.length < 3) continue;
-    const forms = new Set(
-      [typed, toUssdSafe(typed).text, typed.normalize("NFD").replace(/\p{M}/gu, "")].flatMap((form) => [
-        form.trim().normalize("NFC"),
-        form.trim().normalize("NFD"),
-      ]),
-    );
-    for (const form of forms) {
+    // Also without the punctuation around it: "Awa!" comes back as "Awa".
+    for (const form of new Set([...spellings(typed), ...spellings(typed.replace(EDGES, ""))])) {
       if (form.length < 3) continue;
-      const body = form.split(/\s+/).map(escapeRegExp).join("\\s+");
-      out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "giu"), shape);
+      out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${flexible(form)}(?![\\p{L}\\p{N}])`, "giu"), shape);
     }
+    out = hideNumbers(out, typed);
+    if (page) out = hideCutWords(out, typed);
     out = hideParts(out, typed, page);
   }
   return out;
+}
+
+/** Punctuation and spaces at either end. */
+const EDGES = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
+
+/** The ways an agent or a USSD screen may spell `text`. */
+function spellings(text: string): Set<string> {
+  return new Set(
+    [text, toUssdSafe(text).text, text.normalize("NFD").replace(/\p{M}/gu, "")]
+      .flatMap((form) => [form.trim().normalize("NFC"), form.trim().normalize("NFD")])
+      .filter((form) => form !== ""),
+  );
+}
+
+/** A pattern for `text` with any spacing between its words. */
+function flexible(text: string): string {
+  return text.split(/\s+/).map(escapeRegExp).join("\\s+");
+}
+
+/** Hides typed numbers an agent writes back grouped differently: 250000 as "250,000". */
+function hideNumbers(text: string, typed: string): string {
+  let out = text;
+  for (const [number] of typed.matchAll(/\p{Nd}(?:[ .,'()/-]{0,2}\p{Nd}){2,}/gu)) {
+    const digits = number.match(/\p{Nd}/gu) ?? [];
+    const grouped = digits.join("[\\s.,'/-]?");
+    out = out.replace(new RegExp(`(?<!\\p{Nd})${grouped}(?!\\p{Nd})`, "gu"), shape);
+  }
+  return out;
+}
+
+/**
+ * A word longer than a screen is cut mid-word, so the first and last words
+ * of a page can be pieces of it. Only long typed words can be cut this way.
+ */
+function hideCutWords(text: string, typed: string): string {
+  const long = typed
+    .split(/\s+/)
+    .filter((word) => word.length >= 20)
+    .map(foldForMatch);
+  if (long.length === 0) return text;
+  const nav = text.search(/^98\. /mu);
+  const body = nav < 0 ? text : text.slice(0, nav);
+  const piece = (found: string): string => {
+    const key = foldForMatch(found.replace(EDGES, ""));
+    return key.length >= 3 && long.some((word) => word.includes(key)) ? shape(found) : found;
+  };
+  return (
+    body.replace(/^\S+/, piece).replace(/\S+(?=\s*$)/, piece) + text.slice(body.length)
+  );
 }
 
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
