@@ -20,7 +20,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { consoleLogger, type Channel } from "@kalangu/core";
@@ -28,6 +28,7 @@ import { africasTalkingSms } from "@kalangu/sms";
 import { africasTalkingUssd } from "@kalangu/ussd";
 import { createNdiediengAgent } from "./agent.js";
 import { createApp, USSD_CODE } from "./app.js";
+import { BodyTooLarge, toRequest } from "./requestBody.js";
 import { geminiAssistant, ruleAssistant } from "./assistant.js";
 import { geminiClassifier, keywordClassifier } from "./classify.js";
 import { openCommune } from "./nodeSql.js";
@@ -114,6 +115,7 @@ createServer(async (req, res) => {
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (err) {
+    if (err instanceof BodyTooLarge) return void res.writeHead(413).end();
     console.error(err);
     res.writeHead(500).end();
   }
@@ -122,19 +124,3 @@ createServer(async (req, res) => {
   console.log(geminiKey ? "SMS sorting and the assistant use Gemini." : "SMS sorting by keywords, assistant by rules (set GEMINI_API_KEY for Gemini).");
   console.log(live ? "Africa's Talking callbacks are live." : "Demo only: the phones are simulated (set AT_USERNAME and AT_API_KEY for a real gateway).");
 });
-
-async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(req.headers)) {
-    if (typeof value === "string") headers.set(name, value);
-    else if (Array.isArray(value)) headers.set(name, value.join(", "));
-  }
-  const method = req.method ?? "GET";
-  return new Request(`http://localhost:${port}${req.url ?? "/"}`, {
-    method,
-    headers,
-    ...(method === "GET" || method === "HEAD" ? {} : { body: Buffer.concat(chunks) }),
-  });
-}

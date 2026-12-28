@@ -9,8 +9,9 @@
  * and, behind your own proxy, ALLOWED_IPS (see callbackGuard.ts).
  */
 
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer } from "node:http";
 import { allowOnly, forwardedFor, secretPath } from "./callbackGuard.js";
+import { BodyTooLarge, toRequest } from "./requestBody.js";
 import { africasTalkingSms } from "@kalangu/sms";
 import { africasTalkingUssd } from "@kalangu/ussd";
 import { createClinic } from "./clinic.js";
@@ -52,6 +53,8 @@ const clinic = createClinic({
 });
 
 const port = Number(env("PORT", "3000"));
+// HOST=127.0.0.1 when a reverse proxy on the same machine fronts the server; unset binds every interface.
+const host = process.env["HOST"] || undefined;
 // ALLOWED_IPS=a,b: only behind a proxy you control that sets X-Forwarded-For.
 const allowedIps = process.env["ALLOWED_IPS"]?.split(",") ?? [];
 const handle = allowedIps.length ? allowOnly(clinic.requestHandler, { ips: allowedIps, ipOf: forwardedFor }) : clinic.requestHandler;
@@ -62,30 +65,15 @@ createServer(async (req, res) => {
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (err) {
+    if (err instanceof BodyTooLarge) return void res.writeHead(413).end();
     console.error(err);
     res.writeHead(500).end();
   }
-}).listen(port, () => {
-  console.log(`Clinic agent listening on http://localhost:${port} (${sandbox ? "sandbox" : "live"})`);
+}).listen(port, host, () => {
+  console.log(`Clinic agent listening on http://${host ?? "localhost"}:${port} (${sandbox ? "sandbox" : "live"})`);
   console.log(`The nurse is ${nurse.description}.`);
   console.log(sessionDb ? `Sessions are stored in ${sessionDb}.` : "Sessions are in memory and are lost on restart (set SESSION_DB to keep them).");
   // The secret is part of the URLs; print where it goes, never the secret itself.
   console.log(secret ? "Callbacks are under the secret path: /<CALLBACK_SECRET>/ussd and so on." : "Callbacks are at /ussd and /sms (set CALLBACK_SECRET in production).");
   if (allowedIps.length) console.log(`Only ${allowedIps.length} allowed address(es) can call, read from X-Forwarded-For.`);
 });
-
-async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const headers = new Headers();
-  for (const [name, value] of Object.entries(req.headers)) {
-    if (typeof value === "string") headers.set(name, value);
-    else if (Array.isArray(value)) headers.set(name, value.join(", "));
-  }
-  const method = req.method ?? "GET";
-  return new Request(`http://localhost:${port}${req.url ?? "/"}`, {
-    method,
-    headers,
-    ...(method === "GET" || method === "HEAD" ? {} : { body: Buffer.concat(chunks) }),
-  });
-}

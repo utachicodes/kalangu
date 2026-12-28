@@ -44,6 +44,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html" rel="n
 <h2 id="unreleased">[Unreleased]<a class="anchor" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="anchor" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><p>Example servers (clinic and Ndiédieng) refuse callback bodies over
+64 KiB with a 413 instead of buffering them before the secret-path and
+IP checks run (issue #143). The clinic server also reads an optional
+<code>HOST</code> to bind a single address, for use behind a reverse proxy.</p>
+</li>
 <li><p>Bun replaces pnpm as the package manager: <code>bun.lock</code> replaces
 <code>pnpm-lock.yaml</code>, workspaces move into <code>package.json</code>, and root
 scripts run each package&#39;s build, test, and typecheck in
