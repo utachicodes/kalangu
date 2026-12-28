@@ -22,7 +22,7 @@ body:
       options:
         - USSD
         - SMS
-        - The simulator (pnpm demo or @kalangu/sim)
+        - The simulator (bun run demo or @kalangu/sim)
         - Payments
         - Languages or translations
         - The kalangu command

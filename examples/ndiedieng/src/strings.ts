@@ -1,7 +1,7 @@
 /**
  * Every string a village chief sees, in French and Wolof, in one place so a
  * speaker can review them together (wolof-review.csv is generated from this
- * file; `pnpm --filter @kalangu/example-ndiedieng wolof:sheet`).
+ * file; `bun run --cwd examples/ndiedieng wolof:sheet`).
  *
  * The Wolof is a DRAFT, not reviewed by a speaker yet: it must be checked
  * before the field tests. What the Mairie sees on its dashboard stays in

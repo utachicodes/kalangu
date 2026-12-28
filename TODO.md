@@ -112,7 +112,7 @@ Code and French README in [examples/ndiedieng](examples/ndiedieng).
 
 - [x] Documentation on the website: quick start, agents, guides, design,
   contributing, roadmap, changelog; generated from the markdown and checked
-  in CI (`pnpm site:check`)
+  in CI (`bun run site:check`)
 - [x] Landing page ("Live example" button) and docs overview link the live
   example (`/ndiedieng`), and the sitemap lists it
 - [x] Components page (`/components/`), cut to what is not available
@@ -144,7 +144,7 @@ Code and French README in [examples/ndiedieng](examples/ndiedieng).
 - [x] Terminal keypad simulator
 - [x] `@kalangu/sms` adapter, validated against recorded request fixtures
 - [x] Deferral + pluggable background-work interface
-- [x] Clinic example agent with the fake slow model; `pnpm demo`
+- [x] Clinic example agent with the fake slow model; `bun run demo`
 - [x] README how-to and docs polish
 - [x] CI: typecheck + vitest on push (Node 22/24), runtime smoke test on Node 20
 

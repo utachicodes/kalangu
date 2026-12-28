@@ -198,6 +198,12 @@ does not change it (Dependabot&#39;s are exempt).</p>
 </ul>
 <h3 id="changed">Changed<a class="anchor" href="#changed" aria-label="Link to this section">#</a></h3>
 <ul>
+<li>Docs, templates and hint strings no longer tell contributors to run pnpm
+(the repo has used Bun since #137): the PR and bug templates, the VS Code
+settings, the example header comments, the Ndiédieng &quot;Build the page
+first&quot; 404 hint, <code>TODO.md</code>, the bench script header and the landing page&#39;s
+clone-and-run line now give <code>bun run</code> equivalents. A script test fails if a
+tracked file other than the changelog mentions pnpm again (#140).</li>
 <li>Docs: the payments design and the README no longer say that no payment
 code exists. The engine, policy layer, payment store, provider port and
 fake provider are built and tested; the pawaPay adapter still waits for

@@ -2,7 +2,7 @@
  * A nurse model that asks a local Ollama server (https://ollama.com).
  *
  *   ollama pull llama3.2
- *   OLLAMA_MODEL=llama3.2 pnpm demo
+ *   OLLAMA_MODEL=llama3.2 bun run demo
  *
  * Kalangu itself knows nothing about Ollama: this is the whole integration,
  * an object whose `answer` the handler calls. A local model is often slower
