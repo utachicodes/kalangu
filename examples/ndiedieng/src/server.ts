@@ -29,6 +29,7 @@ import { africasTalkingUssd } from "@kalangu/ussd";
 import { createNdiediengAgent } from "./agent.js";
 import { createApp, USSD_CODE } from "./app.js";
 import { geminiAssistant, ruleAssistant } from "./assistant.js";
+import { BodyTooLargeError, MAX_CALLBACK_BODY_BYTES, readBody } from "./callbackGuard.js";
 import { geminiClassifier, keywordClassifier } from "./classify.js";
 import { openCommune } from "./nodeSql.js";
 
@@ -102,7 +103,23 @@ const isGateway = (path: string) => live && [route("/ussd"), route("/ussd/end"),
 const port = Number(env["PORT"] ?? 3000);
 createServer(async (req, res) => {
   try {
-    const request = await toRequest(req, port);
+    const rawPath = (req.url ?? "/").split("?")[0] ?? "/";
+    const method = req.method ?? "GET";
+    const mayHaveBody = method !== "GET" && method !== "HEAD";
+
+    // When a callback secret is configured, reject non-secret callback posts before reading the body.
+    if (secret && mayHaveBody) {
+      const underSecret = rawPath === `/${secret}` || rawPath.startsWith(`/${secret}/`);
+      const isApi = rawPath.startsWith("/api/");
+      if (!underSecret && !isApi) {
+        req.resume();
+        res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+        return;
+      }
+    }
+
+    const body = mayHaveBody ? await readBody(req, MAX_CALLBACK_BODY_BYTES) : Buffer.alloc(0);
+    const request = toRequest(req, port, body);
     const path = new URL(request.url).pathname;
     const response = isGateway(path)
       ? await agent.requestHandler(request)
@@ -114,8 +131,12 @@ createServer(async (req, res) => {
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (err) {
+    if (err instanceof BodyTooLargeError) {
+      if (!res.headersSent) res.writeHead(413, { "content-type": "text/plain" }).end("Payload too large");
+      return;
+    }
     console.error(err);
-    res.writeHead(500).end();
+    if (!res.headersSent) res.writeHead(500).end();
   }
 }).listen(port, "127.0.0.1", () => {
   console.log(`Ndiédieng prototype: http://localhost:${port}`);
@@ -123,9 +144,7 @@ createServer(async (req, res) => {
   console.log(live ? "Africa's Talking callbacks are live." : "Demo only: the phones are simulated (set AT_USERNAME and AT_API_KEY for a real gateway).");
 });
 
-async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+function toRequest(req: IncomingMessage, port: number, body: Buffer): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (typeof value === "string") headers.set(name, value);
@@ -135,6 +154,6 @@ async function toRequest(req: IncomingMessage, port: number): Promise<Request> {
   return new Request(`http://localhost:${port}${req.url ?? "/"}`, {
     method,
     headers,
-    ...(method === "GET" || method === "HEAD" ? {} : { body: Buffer.concat(chunks) }),
+    ...(method === "GET" || method === "HEAD" ? {} : { body }),
   });
 }
