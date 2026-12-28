@@ -49,7 +49,10 @@ export class SimPhone {
   /** The agent rewired to the simulator's channels. */
   readonly agent: Agent;
 
-  private readonly code: string | undefined;
+  /** The service code that reaches the agent, when one was given. */
+  readonly code: string | undefined;
+  /** USSD screen size, when one was given. */
+  readonly maxScreenChars: number | undefined;
   private readonly fakeProvider: FakeProvider | undefined;
   private listeners: Array<(sms: SimSms) => void> = [];
   private session: { id: string; inputs: string[] } | null = null;
@@ -60,6 +63,7 @@ export class SimPhone {
     this.operator = options.operator ?? "Safaricom KE";
     this.sender = options.sender ?? "AGENT";
     this.code = options.code;
+    this.maxScreenChars = options.maxScreenChars;
     this.fakeProvider = options.fakeProvider;
     this.agent = agent.withChannels([
       ussdChannel({

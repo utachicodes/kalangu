@@ -74,25 +74,33 @@ export async function recordTranscript(
           break;
       }
     }
-    const settleMs = options.settleMs ?? 50;
-    const maxWaitMs = options.maxWaitMs ?? 2000;
-    let lastCount = phone.inbox.length;
-    let quietMs = 0;
-    let waitedMs = 0;
-    while (quietMs < settleMs && waitedMs < maxWaitMs) {
-      await sleep(Math.min(10, settleMs));
-      waitedMs += Math.min(10, settleMs);
-      if (phone.inbox.length === lastCount) {
-        quietMs += Math.min(10, settleMs);
-      } else {
-        lastCount = phone.inbox.length;
-        quietMs = 0;
-      }
-    }
+    await waitForQuietInbox(phone, options);
   } finally {
     off();
   }
   return formatTranscript(events);
+}
+
+/**
+ * Waits until no SMS has arrived for `settleMs`, at most `maxWaitMs`.
+ * Internal: shared with session bundles.
+ */
+export async function waitForQuietInbox(phone: SimPhone, options: RecordTranscriptOptions): Promise<void> {
+  const settleMs = options.settleMs ?? 50;
+  const maxWaitMs = options.maxWaitMs ?? 2000;
+  let lastCount = phone.inbox.length;
+  let quietMs = 0;
+  let waitedMs = 0;
+  while (quietMs < settleMs && waitedMs < maxWaitMs) {
+    await sleep(Math.min(10, settleMs));
+    waitedMs += Math.min(10, settleMs);
+    if (phone.inbox.length === lastCount) {
+      quietMs += Math.min(10, settleMs);
+    } else {
+      lastCount = phone.inbox.length;
+      quietMs = 0;
+    }
+  }
 }
 
 /**

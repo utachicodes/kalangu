@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Session bundles in `@kalangu/sim` (issue #117, first step):
+  `recordSession` saves a conversation on a simulated phone (dialled
+  code, inputs, screens, SMS in and out, timings) and `replay` runs it
+  against an agent and reports the screens and SMS that differ.
+  Phone numbers and typed text are masked while the bundle is built;
+  `mask` hides anything else. `parseSessionBundle` reads a saved one.
+  `SimPhone` now exposes `code` and `maxScreenChars`.
 - Bun replaces pnpm as the package manager: `bun.lock` replaces
   `pnpm-lock.yaml`, workspaces move into `package.json`, and root
   scripts run each package's build, test, and typecheck in

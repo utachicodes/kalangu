@@ -13,7 +13,10 @@ export class SimPhone {
     inbox = [];
     /** The agent rewired to the simulator's channels. */
     agent;
+    /** The service code that reaches the agent, when one was given. */
     code;
+    /** USSD screen size, when one was given. */
+    maxScreenChars;
     fakeProvider;
     listeners = [];
     session = null;
@@ -23,6 +26,7 @@ export class SimPhone {
         this.operator = options.operator ?? "Safaricom KE";
         this.sender = options.sender ?? "AGENT";
         this.code = options.code;
+        this.maxScreenChars = options.maxScreenChars;
         this.fakeProvider = options.fakeProvider;
         this.agent = agent.withChannels([
             ussdChannel({

@@ -313,6 +313,11 @@ phone.onSms((sms) => console.log(sms.text));
 
 `runTerminal(agent, { code })` gives you the same phone in a terminal.
 
+`recordSession` saves one conversation as a redacted bundle that can be sent
+to a developer, and `replay` runs it against an agent and shows the screens
+that differ. What is masked, and what is not, is in the
+[`@kalangu/sim` README](https://github.com/utachicodes/kalangu/blob/main/packages/sim/README.md).
+
 ## Before production
 
 - A durable `sessionStore` (atomic, if you take payments).
